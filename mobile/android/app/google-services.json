@@ -1,0 +1,46 @@
+{
+  "project_info": {
+    "project_number": "944390036543",
+    "project_id": "ganyan-kupon",
+    "storage_bucket": "ganyan-kupon.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:944390036543:android:5609a9b88c174152562c8a",
+        "android_client_info": {
+          "package_name": "com.kenter.kenter_app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "944390036543-cssd8mp5b4rufcon73jbklm0307u5ins.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA6gu0M-V7v0ds7ex_lNaoqbrl_kETQ9aQ"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "944390036543-cssd8mp5b4rufcon73jbklm0307u5ins.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "944390036543-17tkf8110vpharpspugpdquqnp6hr1cr.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.kenter.kenterApp"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

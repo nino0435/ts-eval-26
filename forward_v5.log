@@ -2223,3 +2223,6 @@
 [21:27:17] v10_hlb: 1 koşu için 12 tahmin yazıldı [İstanbul 21:30 (mtp=6.8m, S=92%, G=92%)]
 [21:27:17] fund_06: 1 koşu için 12 tahmin yazıldı [İstanbul 21:30 (mtp=6.8m, S=92%, G=92%)]
 [virtual_bayi] place-live: 11 yeni bahis (C_canli_v10)
+[virtual_bayi] live-results: 2 yeni sonuç/altılı yazıldı
+[virtual_bayi] settle: 33 bahis sonuçlandı, 3 boş (oynanmamış) sayıldı
+[virtual_bayi] place-live: 0 yeni bahis (C_canli_v10)

@@ -1462,7 +1462,9 @@ function renderRaceBulten(r) {
             h.out ? el("span", "badge danger", "Koşmuyor") : null,
             val ? el("span", "r-val", `★ ×${val.ratio}`) : null
           ),
-          meta ? el("div", "r-meta", meta) : null
+          meta ? el("div", "r-meta", meta) : null,
+          h.tk ? el("div", "r-meta", `Takı: ${h.tk}`) : null,
+          h.gl ? el("div", "r-meta", `Galop ${h.gl}`) : null
         )
       ),
       el("div", "r-right",

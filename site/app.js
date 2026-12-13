@@ -630,9 +630,17 @@ const paywallDialog = document.getElementById("paywall-dialog");
 const paywallCloseX = document.getElementById("paywall-close-x");
 const paywallOkBtn = document.getElementById("paywall-ok");
 
+// Pencere girişle açılır; üyelik formu alttaki düğmeyle gelir.
+function showSignup(on) {
+  signupForm.hidden = !on;
+  loginForm.hidden = on;
+  authSwitch.textContent = on ? "Zaten üye misiniz? Giriş yapın" : "Yeni misiniz? Ücretsiz üye olun";
+  loginError.textContent = "";
+}
+
 function openAuthModal(subtitle = "Devam etmek için tek tıkla giriş yapın.") {
+  showSignup(false);
   if (authSubtitle) authSubtitle.textContent = subtitle;
-  if (loginError) loginError.textContent = "";
   authDialog?.showModal();
 }
 
@@ -680,6 +688,8 @@ const signupEmailInput = document.getElementById("signup-email");
 const signupPassInput = document.getElementById("signup-pass");
 const signupSubmit = document.getElementById("signup-submit");
 const signupError = document.getElementById("signup-error");
+const authSwitch = document.getElementById("auth-switch");
+authSwitch.addEventListener("click", () => showSignup(signupForm.hidden));
 
 // Safari fallback for closedby="any" light dismiss
 if (!("closedBy" in HTMLDialogElement.prototype)) {

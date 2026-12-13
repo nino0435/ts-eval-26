@@ -986,8 +986,28 @@ div.r-row .r-meta{white-space:normal}   /* telefonda takı ve galop kesilmesin *
     <button type="button" id="btn-google-signin" class="social-btn google"><span class="g-ico" aria-hidden="true"></span>Google ile Giriş Yap</button>
   </div>
   <div class="auth-divider">veya</div>
-  <form id="signup-form" method="post" novalidate style="margin-block-end:8px">
-    <p class="soft" style="margin:0 0 10px">Yeni misiniz? E-posta ile ücretsiz üye olun.</p>
+  <form id="login-form" method="post" novalidate>
+    <div class="field">
+      <label for="login-email">E-posta veya kullanıcı adı</label>
+      <input class="input" type="text" id="login-email" name="username" autocomplete="username"
+             placeholder="E-posta veya kullanıcı adınız"
+             spellcheck="false" autocorrect="off" autocapitalize="none" enterkeyhint="next" required>
+    </div>
+    <div class="field">
+      <label for="login-pass">Şifre</label>
+      <div class="pass-wrap">
+        <input class="input" type="password" id="login-pass" name="password"
+               placeholder="••••••••"
+               autocomplete="current-password" enterkeyhint="done" required>
+        <button type="button" id="toggle-pass" class="pass-toggle" aria-pressed="false" aria-label="Şifreyi göster" title="Şifreyi göster">
+          <svg class="ico" width="20" height="20" aria-hidden="true"><use id="toggle-pass-use" href="#ico-eye"/></svg>
+        </button>
+      </div>
+    </div>
+    <button type="submit" id="login-submit" class="btn primary" style="width:100%;min-height:46px;font-size:.94rem">Giriş Yap</button>
+  </form>
+  <form id="signup-form" hidden method="post" novalidate style="margin-block-end:8px">
+    <p class="soft" style="margin:0 0 10px">E-posta ile ücretsiz üye olun.</p>
     <div class="field">
       <label for="signup-email">E-posta</label>
       <input class="input" type="email" id="signup-email" name="email" autocomplete="email"
@@ -1005,32 +1025,8 @@ div.r-row .r-meta{white-space:normal}   /* telefonda takı ve galop kesilmesin *
     <button type="submit" id="signup-submit" class="btn primary" style="width:100%;min-height:46px;font-size:.94rem">E-posta ile Üye Ol</button>
     <div id="signup-error" class="form-error" role="status" aria-live="polite"></div>
   </form>
-  <details id="legacy-login-details" class="sub-details" style="margin-block-end:4px">
-    <summary><span>Mevcut üye girişi (e-posta veya kullanıcı adı)</span></summary>
-    <div class="sub-body">
-      <form id="login-form" method="post" novalidate>
-        <div class="field">
-          <label for="login-email">E-posta veya kullanıcı adı</label>
-          <input class="input" type="text" id="login-email" name="username" autocomplete="username"
-                 placeholder="E-posta veya kullanıcı adınız"
-                 spellcheck="false" autocorrect="off" autocapitalize="none" enterkeyhint="next" required>
-        </div>
-        <div class="field">
-          <label for="login-pass">Şifre</label>
-          <div class="pass-wrap">
-            <input class="input" type="password" id="login-pass" name="password"
-                   placeholder="••••••••"
-                   autocomplete="current-password" enterkeyhint="done" required>
-            <button type="button" id="toggle-pass" class="pass-toggle" aria-pressed="false" aria-label="Şifreyi göster" title="Şifreyi göster">
-              <svg class="ico" width="20" height="20" aria-hidden="true"><use id="toggle-pass-use" href="#ico-eye"/></svg>
-            </button>
-          </div>
-        </div>
-        <button type="submit" id="login-submit" class="btn primary" style="width:100%;min-height:46px;font-size:.94rem">Giriş Yap</button>
-      </form>
-    </div>
-  </details>
   <div id="login-error" class="form-error" role="status" aria-live="polite"></div>
+  <button type="button" id="auth-switch" class="btn" style="width:100%;min-height:44px;margin-top:8px">Yeni misiniz? Ücretsiz üye olun</button>
 </dialog>
 
 <dialog id="unlock-dialog" closedby="any" aria-labelledby="unlock-title">

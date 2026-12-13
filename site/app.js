@@ -1109,39 +1109,51 @@ async function deleteAccountByAdmin(e) {
   }
 }
 
+const pfSection = (title, ...kids) =>
+  el("section", "pf-section", el("h2", "pf-title", title), el("div", "pf-card", ...kids));
+const pfInfo = (label, value) => el("div", "pf-row", el("span", "", label), el("span", "pf-val", value));
+const pfTile = (label, value, tone) =>
+  el("div", "pf-tile", el("span", tone ? `pf-num ${tone}` : "pf-num", value), el("span", "pf-cap", label));
+
+function pfToggle(key, label) {
+  const box = el("input", "pf-switch");
+  box.type = "checkbox";
+  box.setAttribute("role", "switch");
+  box.checked = Boolean(myProfile?.[key]);
+  box.addEventListener("change", async () => { if (!(await savePref(key, box.checked))) box.checked = !box.checked; });
+  return el("label", "pf-row", el("span", "", label), box);
+}
+
+function pfLink(href, text) {
+  const link = el("a", "pf-row", el("span", "", text), el("span", "pf-chev", "↗"));
+  link.href = href;
+  link.target = "_blank";
+  return link;
+}
+
 function accountSection() {
-  const toggle = (key, label) => {
-    const box = el("input");
-    box.type = "checkbox";
-    box.checked = Boolean(myProfile?.[key]);
-    box.addEventListener("change", async () => { if (!(await savePref(key, box.checked))) box.checked = !box.checked; });
-    return el("label", "check-row", box, el("span", "", label));
-  };
-  const links = el("div", "legal-links soft");
-  for (const [href, text] of [["gizlilik.html", "Gizlilik Politikası"], ["kosullar.html", "Kullanım Koşulları"]]) {
-    const link = el("a", "", text);
-    link.href = href;
-    link.target = "_blank";
-    links.append(link, " ");
-  }
   const changePassword = currentUser.providerData.some((p) => p.providerId === "password")
-    ? btn("Şifremi değiştir", "btn sm", () => openPasswordDialog())
+    ? btn([el("span", "", "Şifremi değiştir"), el("span", "pf-chev", "›")], "pf-row", () => openPasswordDialog())
     : null;
-  if (isLegacyMember) return el("div", "profile-list", changePassword, links);
-  return el("div", "profile-list",
+  return pfSection("Hesap ve güvenlik",
     changePassword,
-    toggle("pref_push", "Bildirim almak istiyorum (mobil uygulama)"),
-    toggle("pref_email", "E-posta ile haber almak istiyorum"),
-    links,
-    deleteArmed
-      ? el("div", "limit-alert",
-          "Hesabınız, kuponlarınız ve sanal kasanız kalıcı olarak silinir. Mağaza aboneliği ayrıca iptal edilmelidir.",
-          el("div", "row",
-            btn("Evet, kalıcı olarak sil", "btn sm primary", deleteAccount),
-            btn("Vazgeç", "btn sm", () => { deleteArmed = false; renderProfileContent(); })),
-          deleteError ? el("div", "", deleteError) : null)
-      : btn("Hesabımı sil", "btn sm", () => { deleteArmed = true; deleteError = ""; renderProfileContent(); })
-  );
+    pfLink("gizlilik.html", "Gizlilik Politikası"),
+    pfLink("kosullar.html", "Kullanım Koşulları"),
+    pfLink("iletisim.html", "İletişim"));
+}
+
+// Silme en altta, sessiz bir bağlantı; yönetilen (eski) üyeliklerde hiç görünmez.
+function deleteSection() {
+  if (isLegacyMember) return null;
+  if (!deleteArmed) {
+    return btn("Hesabımı sil", "pf-delete", () => { deleteArmed = true; deleteError = ""; renderProfileContent(); });
+  }
+  return el("div", "limit-alert pf-confirm",
+    "Hesabınız, kuponlarınız ve sanal kasanız kalıcı olarak silinir. Mağaza aboneliği ayrıca iptal edilmelidir.",
+    el("div", "row",
+      btn("Evet, kalıcı olarak sil", "btn sm danger", deleteAccount),
+      btn("Vazgeç", "btn sm", () => { deleteArmed = false; renderProfileContent(); })),
+    deleteError ? el("div", "", deleteError) : null);
 }
 
 function renderProfileContent() {
@@ -1149,49 +1161,44 @@ function renderProfileContent() {
   const name = currentMember.name || currentUser.displayName || currentUser.email?.split("@")[0] || "Üye";
   const roleLabel = currentMember.role === "admin" ? "Yönetici" : isLegacyMember ? "Kurucu Üye" : isProUser() ? "KENTER Pro" : "Ücretsiz Üye";
   const pk = buildPersonalKarne(savedCoupons, dayResults);
-  const karneSummary = pk.total.n
-    ? `${pk.total.hit}/${pk.total.n} tuttu · ${signed(pk.total.net)}`
-    : savedCoupons.length
-      ? `${savedCoupons.length} kupon (sonuç bekliyor)`
-      : "Henüz kupon yok";
+  const net = Math.round(pk.total.net || 0);
+  const pending = !pk.total.n && savedCoupons.length;
 
-  const rows = [
-    el("div", "profile-row", el("span", "k", "Hesap"), el("span", "v", displayUsername(currentMember.email || currentUser.email || name))),
-    el("div", "profile-row", el("span", "k", "Katman"), el("span", "v", isProUser() ? "KENTER Pro" : "Ücretsiz")),
-    el("div", "profile-row", el("span", "k", "Kayıtlı kuponlarım"), el("span", "v", karneSummary)),
+  const tiles = [
+    pfTile(pending ? "Sonuç bekliyor" : "Tutan kupon", pk.total.n ? `${pk.total.hit}/${pk.total.n}` : pending ? String(pending) : "—"),
+    pfTile("Net sonuç", pk.total.n ? signed(net) : "—", pk.total.n && net ? (net > 0 ? "win" : "lose") : ""),
   ];
+  let membership = null;
   if (isLegacyMember) {
     const w = myWalletStatus();
-    const walletLabel = w.unlimited ? "Sınırsız" : `${money.format(w.balance)} TL`;
-    const activeLimParts = PERIOD_KEYS
+    tiles.push(pfTile("Sanal kasa", w.unlimited ? "Sınırsız" : `${whole.format(w.balance)} TL`));
+    const limits = PERIOD_KEYS
       .filter(([k]) => w.limits[k] != null)
       .map(([k, lbl]) => `${lbl} ${whole.format(w.spent[k])}/${whole.format(w.limits[k])} TL`);
-    rows.splice(2, 0,
-      el("div", "profile-row", el("span", "k", "Sanal Kasa"), el("span", "v", walletLabel)),
-      el("div", "profile-row", el("span", "k", "Harcama limitleri"), el("span", "v", activeLimParts.length ? activeLimParts.join(" · ") : "Limitsiz"))
-    );
+    membership = pfSection("Üyelik",
+      pfInfo("Harcama limitleri", limits.length ? limits.join(" · ") : "Limitsiz"),
+      currentMember.createdAt ? pfInfo("Üyelik tarihi", formatTrTimestamp(currentMember.createdAt)) : null);
   } else {
-    rows.push(
-      el("div", "profile-row", el("span", "k", "Günlük web önizleme"), el("span", "v", `${Math.max(0, 1 - webUnlocksUsed)} / 1 kalan`))
-    );
-  }
-  if (currentMember.createdAt) {
-    rows.push(el("div", "profile-row", el("span", "k", "Üyelik tarihi"), el("span", "v", formatTrTimestamp(currentMember.createdAt))));
+    tiles.push(isProUser()
+      ? pfTile("Analiz erişimi", "Sınırsız")
+      : pfTile("Bugünkü önizleme", `${Math.max(0, 1 - webUnlocksUsed)}/1`));
   }
 
   profileBody.replaceChildren(
-    el("div", "profile-hero",
-      el("div", "profile-avatar-lg", avatarContent(name, currentUser.email)),
-      el("div", "",
-        el("div", "name", name),
-        el("div", "row",
-          el("span", isProUser() ? "badge accent" : "badge", roleLabel),
-          el("span", "res win", "Aktif")
-        )
-      )
-    ),
-    el("div", "profile-list", ...rows),
-    accountSection()
+    el("div", "pf-hero",
+      el("div", "pf-avatar", avatarContent(name, currentUser.email)),
+      el("div", "pf-name", name),
+      el("div", "pf-mail", displayUsername(currentMember.email || currentUser.email || name)),
+      el("span", isProUser() || currentMember.role === "admin" ? "badge accent" : "badge", roleLabel)),
+    el("div", "pf-body",
+      el("div", "pf-tiles", ...tiles),
+      membership,
+      isLegacyMember ? null : pfSection("Tercihler",
+        pfToggle("pref_push", "Mobil uygulama bildirimleri"),
+        pfToggle("pref_email", "E-posta ile haberler")),
+      accountSection(),
+      btn([svgIcon("ico-logout", "ico-sm"), "Çıkış Yap"], "btn pf-logout", () => profileDialog.close("logout")),
+      deleteSection())
   );
 }
 
@@ -1583,6 +1590,18 @@ function stopSession() {
   if (walletDialog.open) walletDialog.close("close");
 }
 
+// Okunamayan üyelik kaydı "üye değil" sayılmaz; yoksa yönetici ücretsiz üye gibi açılır.
+async function readMember(uid) {
+  for (let wait = 500; ; wait *= 3) {
+    try {
+      return await getDoc(doc(db, "members", uid));
+    } catch (err) {
+      if (wait > 5000) throw err;
+      await new Promise((r) => setTimeout(r, wait));
+    }
+  }
+}
+
 onAuthStateChanged(auth, async (user) => {
   if (!user) {
     stopSession();
@@ -1597,16 +1616,16 @@ onAuthStateChanged(auth, async (user) => {
 
   try {
     const [mSnap, tokenRes] = await Promise.all([
-      getDoc(doc(db, "members", user.uid)).catch(() => null),
+      readMember(user.uid),
       user.getIdTokenResult().catch(() => null),
     ]);
     hasProClaim = tokenRes?.claims?.pro === true;
 
-    if (mSnap && mSnap.exists()) {
+    if (mSnap.exists()) {
       if (mSnap.data().active !== true) {
         await signOut(auth);
-        loginError.textContent = "Bu hesap devre dışı bırakılmış.";
         openAuthModal();
+        loginError.textContent = "Bu hesap devre dışı bırakılmış.";
         return;
       }
       isLegacyMember = true;
@@ -1655,6 +1674,7 @@ onAuthStateChanged(auth, async (user) => {
     tickTimer = setInterval(() => tick(false), 1000);
   } catch {
     await signOut(auth);
+    openAuthModal();   // pencere açılırken hata alanını temizler; metin sonra yazılır
     loginError.textContent = "Oturum doğrulanamadı. Tekrar deneyin.";
   }
 });

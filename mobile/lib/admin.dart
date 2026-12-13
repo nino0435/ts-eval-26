@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'l10n/app_text.dart';
 
 /// Site yönetim panelinin hesap bölümü (site/app.js "tüm hesaplar"). Kasa/limit ve üye ekleme sitede kalır.
 class AdminScreen extends StatefulWidget {
@@ -15,7 +16,7 @@ class AdminScreen extends StatefulWidget {
 
 typedef _Account = ({String uid, String email, String name, String kind, bool member, bool admin, bool active});
 
-const _kinds = [('all', 'Tümü'), ('manual', 'Elle açılan'), ('email', 'E-posta'), ('google', 'Google'), ('apple', 'Apple')];
+const _kinds = [('all', AppText.all), ('manual', AppText.manualAccount), ('email', AppText.emailLabel), ('google', AppText.providerGoogle), ('apple', AppText.providerApple)];
 
 HttpsCallable _fn(String name) => FirebaseFunctions.instanceFor(region: 'europe-west1').httpsCallable(name);
 
@@ -56,9 +57,9 @@ class _AdminScreenState extends State<AdminScreen> {
         for (final raw in (result.data['accounts'] as List).cast<Map<Object?, Object?>>()) _account(raw, members),
       ];
     } on FirebaseFunctionsException catch (e) {
-      _error = e.message ?? 'İşlem yapılamadı.';
+      _error = e.message ?? AppText.opFailed;
     } catch (_) {
-      _error = 'İşlem yapılamadı. Bağlantınızı kontrol edin.';
+      _error = AppText.networkError;
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -99,16 +100,15 @@ class _AdminScreenState extends State<AdminScreen> {
     final typed = (await showDialog<List<String>>(
       context: context,
       builder: (_) => _TextDialog(
-        title: 'Hesabı sil',
-        text:
-            '${a.name} (${_shown(a.email)}) hesabı, kuponları ve kasasıyla birlikte kalıcı olarak silinir. Geri alınamaz.',
-        label: 'Onaylamak için “$word” yazın',
-        action: 'Kalıcı olarak sil',
+        title: AppText.deleteAccountShort,
+        text: AppText.deleteAccountWarning(a.name, _shown(a.email)),
+        label: AppText.typeToConfirm(word),
+        action: AppText.deletePermanently,
       ),
     ))?.first;
     if (typed == null || !mounted) return;
     if (typed.trim().toLowerCase() != word) {
-      setState(() => _error = 'Yazdığınız ad eşleşmiyor; hesap silinmedi.');
+      setState(() => _error = AppText.nameMismatch);
       return;
     }
     await _run(() => _fn('adminDeleteAccount').call({'uid': a.uid, 'confirm': typed}));
@@ -125,17 +125,17 @@ class _AdminScreenState extends State<AdminScreen> {
       context: context,
       builder: (_) => _TextDialog(
         phone: saved,
-        title: 'Yeni şifre ver',
-        text: '${a.name} için yeni şifre. Kendisine siz iletin.',
-        label: 'Yeni şifre (en az 8 karakter)',
-        action: 'Kaydet',
+        title: AppText.giveNewPassword,
+        text: AppText.newPasswordFor(a.name),
+        label: AppText.newPasswordHint,
+        action: AppText.save,
       ),
     );
     if (input == null || !mounted) return;
     final password = input[0];
     final phone = _waPhone(input[1]);
     if (input[1].trim().isNotEmpty && !RegExp(r'^[0-9]{10,15}$').hasMatch(phone)) {
-      setState(() => _error = 'Telefon numarası eksik ya da hatalı.');
+      setState(() => _error = AppText.phoneInvalid);
       return;
     }
     var done = false;
@@ -146,27 +146,25 @@ class _AdminScreenState extends State<AdminScreen> {
     });
     if (!done || !mounted) return;
     // Sistem bir şey göndermez; yönetici hazır metni kendisi iletir.
-    final message =
-        'KENTER giriş bilgileriniz\nAdres: ${_shown(a.email)}\nŞifre: $password\n'
-        'Giriş: https://ganyan-kupon.web.app\nGirdikten sonra profilinizden şifrenizi değiştirin.';
+    final message = AppText.credentialsMessage(_shown(a.email), password);
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Şifre kaydedildi'),
+        title: const Text(AppText.passwordSaved),
         content: SelectableText(message),
         actions: [
           TextButton(
             onPressed: () => Clipboard.setData(ClipboardData(text: message)),
-            child: const Text('Kopyala'),
+            child: const Text(AppText.copy),
           ),
           FilledButton(
             onPressed: () => launchUrl(
               Uri.parse('https://wa.me/$phone?text=${Uri.encodeComponent(message)}'),
               mode: LaunchMode.externalApplication,
             ),
-            child: const Text('WhatsApp ile gönder'),
+            child: const Text(AppText.sendWhatsapp),
           ),
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Kapat')),
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text(AppText.close)),
         ],
       ),
     );
@@ -174,7 +172,7 @@ class _AdminScreenState extends State<AdminScreen> {
 
   Widget _card(_Account a) {
     final self = a.uid == FirebaseAuth.instance.currentUser?.uid;
-    final label = a.admin ? 'Yönetici' : _kinds.firstWhere((k) => k.$1 == a.kind).$2;
+    final label = a.admin ? AppText.admin : _kinds.firstWhere((k) => k.$1 == a.kind).$2;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -183,20 +181,20 @@ class _AdminScreenState extends State<AdminScreen> {
           children: [
             Text(a.name, style: const TextStyle(fontWeight: FontWeight.bold)),
             Text(_shown(a.email)),
-            Text('$label · ${a.active ? 'Aktif' : 'Pasif'}${self ? ' · Siz' : ''}'),
+            Text('$label · ${a.active ? AppText.active : AppText.inactive}${self ? AppText.youMark : ''}'),
             if (!self)
               Wrap(
                 spacing: 8,
                 children: [
-                  if (a.member) OutlinedButton(onPressed: _busy ? null : () => _password(a), child: const Text('Şifre ver')),
+                  if (a.member) OutlinedButton(onPressed: _busy ? null : () => _password(a), child: const Text(AppText.givePassword)),
                   OutlinedButton(
                     onPressed: _busy ? null : () => _toggle(a),
-                    child: Text(a.active ? 'Pasif yap' : 'Etkinleştir'),
+                    child: Text(a.active ? AppText.deactivate : AppText.enable),
                   ),
                   OutlinedButton(
                     onPressed: _busy ? null : () => _delete(a),
                     style: OutlinedButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
-                    child: const Text('Sil'),
+                    child: const Text(AppText.delete),
                   ),
                 ],
               ),
@@ -214,7 +212,7 @@ class _AdminScreenState extends State<AdminScreen> {
         if ((_filter == 'all' || a.kind == _filter) && (q.isEmpty || '${a.name} ${a.email}'.toLowerCase().contains(q))) a,
     ];
     return Scaffold(
-      appBar: AppBar(title: Text('Hesaplar (${_accounts.length})')),
+      appBar: AppBar(title: Text(AppText.accountsCount(_accounts.length))),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),
@@ -224,7 +222,7 @@ class _AdminScreenState extends State<AdminScreen> {
               if (_busy) const LinearProgressIndicator(),
               TextField(
                 autocorrect: false,
-                decoration: const InputDecoration(labelText: 'Ad ya da e-posta ara', border: OutlineInputBorder()),
+                decoration: const InputDecoration(labelText: AppText.searchHint, border: OutlineInputBorder()),
                 onChanged: (v) => setState(() => _query = v),
               ),
               const SizedBox(height: 8),
@@ -246,7 +244,7 @@ class _AdminScreenState extends State<AdminScreen> {
                 ),
               for (final a in rows) _card(a),
               if (!_busy && rows.isEmpty)
-                const Padding(padding: EdgeInsets.all(16), child: Text('Eşleşen hesap yok.')),
+                const Padding(padding: EdgeInsets.all(16), child: Text(AppText.noMatch)),
             ],
           ),
         ),
@@ -290,7 +288,7 @@ class _TextDialogState extends State<_TextDialog> {
             TextField(
               controller: _phone,
               keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(labelText: 'Telefon (isteğe bağlı)', border: OutlineInputBorder()),
+              decoration: const InputDecoration(labelText: AppText.phoneOptional, border: OutlineInputBorder()),
             ),
             const SizedBox(height: 12),
           ],
@@ -302,7 +300,7 @@ class _TextDialogState extends State<_TextDialog> {
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Vazgeç')),
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text(AppText.cancel)),
         FilledButton(onPressed: () => Navigator.pop(context, [_input.text, _phone.text]), child: Text(widget.action)),
       ],
     );

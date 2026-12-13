@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 
+import '../l10n/app_text.dart';
+
 class ScoredRunner {
   final int n;
   final String name;
@@ -331,11 +333,11 @@ CouponEvaluation evaluateSavedCoupon(Map<String, dynamic> coupon, Map<String, dy
 
 String strategyLabel(String s) {
   return switch (s) {
-    'model' => 'KENTER Modeli',
-    'agf' => 'Halk (AGF)',
-    'surpriz' => 'Sürpriz / Değer',
-    'sigorta' => 'Sigorta',
-    'manual' => 'Elle',
+    'model' => AppText.strategyModel,
+    'agf' => AppText.strategyAgf,
+    'surpriz' => AppText.strategySurprise,
+    'sigorta' => AppText.strategyInsurance,
+    'manual' => AppText.strategyManual,
     _ => s,
   };
 }

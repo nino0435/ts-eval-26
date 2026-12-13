@@ -8,6 +8,9 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'admin.dart';
+import 'l10n/app_text.dart';
+import 'services/theme_settings.dart';
+import 'theme/app_theme.dart';
 
 /// Site (site/app.js) ile aynı değerler.
 const termsVersion = '2026-12-13';
@@ -87,26 +90,26 @@ class _AccountPageState extends State<AccountPage> {
       await action();
     } on FirebaseAuthException catch (e) {
       _error = switch (e.code) {
-        'email-already-in-use' => 'Bu e-posta ile zaten üyelik var. Giriş yapın.',
-        'invalid-credential' || 'wrong-password' || 'user-not-found' => 'E-posta veya şifre hatalı.',
-        'invalid-email' => 'Geçerli bir e-posta adresi girin.',
-        'weak-password' => 'Şifre en az 8 karakter olmalı.',
-        'user-disabled' => 'Bu hesap devre dışı bırakılmış.',
-        'account-exists-with-different-credential' => 'Bu e-posta başka bir giriş yöntemiyle kayıtlı. Onunla girin.',
-        'user-mismatch' => 'Farklı bir hesap seçtiniz. Açık hesapla onaylayın.',
+        'email-already-in-use' => AppText.emailInUse,
+        'invalid-credential' || 'wrong-password' || 'user-not-found' => AppText.wrongCredential,
+        'invalid-email' => AppText.invalidEmail,
+        'weak-password' => AppText.passwordMin8,
+        'user-disabled' => AppText.accountDisabled,
+        'account-exists-with-different-credential' => AppText.otherProviderEmail,
+        'user-mismatch' => AppText.userMismatch,
         'canceled' || 'web-context-canceled' => '',
         // Apple hesabı açık olmayan telefonda 'unknown' + AuthorizationError 1000 gelir.
         'unknown' when e.message?.contains('AuthorizationError') ?? false =>
-          'Apple ile giriş yapılamadı. iPhone Ayarlar’dan Apple hesabınıza giriş yapın.',
-        'too-many-requests' => 'Çok fazla deneme yapıldı. Biraz bekleyin.',
-        _ => 'İşlem yapılamadı. Bağlantınızı kontrol edin.',
+          AppText.appleFailed,
+        'too-many-requests' => AppText.tooManyAttempts,
+        _ => AppText.networkError,
       };
     } on GoogleSignInException catch (e) {
-      _error = e.code == GoogleSignInExceptionCode.canceled ? '' : 'Google ile giriş yapılamadı.';
+      _error = e.code == GoogleSignInExceptionCode.canceled ? '' : AppText.googleFailed;
     } on FirebaseFunctionsException catch (e) {
-      _error = e.message ?? 'Hesap silinemedi. Tekrar deneyin.';
+      _error = e.message ?? AppText.deleteFailed;
     } catch (_) {
-      _error = 'İşlem yapılamadı. Bağlantınızı kontrol edin.';
+      _error = AppText.networkError;
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -146,15 +149,15 @@ class _AccountPageState extends State<AccountPage> {
   Future<void> _submit() async {
     final email = toAuthEmail(_email.text);
     if (email.isEmpty || _pass.text.isEmpty) {
-      setState(() => _error = 'E-posta ve şifre girin.');
+      setState(() => _error = AppText.emailPasswordRequired);
       return;
     }
     if (_register && _pass.text.length < 8) {
-      setState(() => _error = 'Şifre en az 8 karakter olmalı.');
+      setState(() => _error = AppText.passwordMin8);
       return;
     }
     if (_register && !_terms) {
-      setState(() => _error = 'Üye olmak için koşulları kabul etmelisiniz.');
+      setState(() => _error = AppText.mustAcceptTerms);
       return;
     }
     await _run(() async {
@@ -174,11 +177,11 @@ class _AccountPageState extends State<AccountPage> {
     final raw = _email.text.trim();
     final email = toAuthEmail(raw);
     if (raw.isEmpty) {
-      setState(() => _error = 'Önce e-posta adresinizi yazın.');
+      setState(() => _error = AppText.enterEmailFirst);
       return;
     }
     if (_noMail.hasMatch(email)) {
-      setState(() => _error = 'Bu hesabın e-postası yok; yeni şifreyi yöneticinizden isteyin.');
+      setState(() => _error = AppText.noEmailAccount);
       return;
     }
     final messenger = ScaffoldMessenger.of(context);
@@ -193,7 +196,7 @@ class _AccountPageState extends State<AccountPage> {
       messenger.showSnackBar(
         const SnackBar(
           content: Text(
-            'Bu adrese kayıtlı hesap varsa şifre yenileme e-postası gönderildi. Gereksiz (spam) klasörüne de bakın.',
+            AppText.resetEmailSent,
           ),
         ),
       );
@@ -228,7 +231,7 @@ class _AccountPageState extends State<AccountPage> {
     if (input == null || !mounted) return;
     final (current, next) = input;
     if (current.isEmpty || next.length < 8) {
-      setState(() => _error = 'Mevcut şifrenizi ve en az 8 karakterlik yeni şifreyi girin.');
+      setState(() => _error = AppText.changePasswordHint);
       return;
     }
     final messenger = ScaffoldMessenger.of(context);
@@ -236,7 +239,7 @@ class _AccountPageState extends State<AccountPage> {
       final user = _user!;
       await user.reauthenticateWithCredential(EmailAuthProvider.credential(email: user.email!, password: current));
       await user.updatePassword(next);
-      messenger.showSnackBar(const SnackBar(content: Text('Şifreniz değiştirildi.')));
+      messenger.showSnackBar(const SnackBar(content: Text(AppText.passwordChanged)));
     });
   }
 
@@ -267,7 +270,7 @@ class _AccountPageState extends State<AccountPage> {
       _profile = null;
       _register = _terms = _push = _mail = false;
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Hesabınız silindi.')));
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text(AppText.deleted)));
       }
     });
   }
@@ -282,7 +285,7 @@ class _AccountPageState extends State<AccountPage> {
 
   Widget _links() => Wrap(
     children: [
-      for (final (page, label) in [('gizlilik.html', 'Gizlilik Metni'), ('kosullar.html', 'Kullanım Koşulları')])
+      for (final (page, label) in [('gizlilik.html', AppText.privacyTitle), ('kosullar.html', AppText.termsTitle)])
         TextButton(
           onPressed: () => launchUrl(Uri.parse('$_site/$page'), mode: LaunchMode.externalApplication),
           child: Text(label),
@@ -293,11 +296,11 @@ class _AccountPageState extends State<AccountPage> {
   List<Widget> _consentBoxes() => [
     _check(
       _terms,
-      '18 yaşından büyüğüm; Kullanım Koşulları ve Gizlilik Metni’ni okudum, kabul ediyorum.',
+      AppText.ageConsent,
       (v) => setState(() => _terms = v),
     ),
-    _check(_push, 'Bildirim almak istiyorum (isteğe bağlı)', (v) => setState(() => _push = v)),
-    _check(_mail, 'E-posta ile haber almak istiyorum (isteğe bağlı)', (v) => setState(() => _mail = v)),
+    _check(_push, AppText.pushOptInOptional, (v) => setState(() => _push = v)),
+    _check(_mail, AppText.mailOptInOptional, (v) => setState(() => _mail = v)),
     _links(),
   ];
 
@@ -306,46 +309,46 @@ class _AccountPageState extends State<AccountPage> {
       onPressed: _busy ? null : () => _social(apple: false),
       style: OutlinedButton.styleFrom(
         minimumSize: const Size.fromHeight(48),
-        backgroundColor: Colors.white,
-        foregroundColor: const Color(0xFF1F1F1F),
-        side: const BorderSide(color: Color(0xFF747775)),
+        backgroundColor: AppColors.googleButtonBg,
+        foregroundColor: AppColors.googleButtonInk,
+        side: BorderSide(color: AppColors.googleButtonLine),
         textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
       ),
       icon: Image.asset('assets/google-g-light.png', width: 20, height: 20),
-      label: const Text('Google ile devam et'),
+      label: const Text(AppText.continueGoogle),
     ),
     const SizedBox(height: 10),
     SignInWithAppleButton(
       onPressed: _busy ? null : () => _social(apple: true),
-      text: 'Apple ile devam et',
+      text: AppText.continueApple,
       height: 48,
       borderRadius: const BorderRadius.all(Radius.circular(24)),
     ),
     const Padding(
       padding: EdgeInsets.symmetric(vertical: 12),
-      child: Text('veya e-posta ile', textAlign: TextAlign.center),
+      child: Text(AppText.orEmailWith, textAlign: TextAlign.center),
     ),
     TextField(
       controller: _email,
       keyboardType: TextInputType.emailAddress,
       autocorrect: false,
       maxLength: 120,
-      decoration: const InputDecoration(labelText: 'E-posta', border: OutlineInputBorder(), counterText: ''),
+      decoration: const InputDecoration(labelText: AppText.emailLabel, border: OutlineInputBorder(), counterText: ''),
     ),
     const SizedBox(height: 12),
     TextField(
       controller: _pass,
       obscureText: true,
       decoration: InputDecoration(
-        labelText: _register ? 'Şifre (en az 8 karakter)' : 'Şifre',
+        labelText: _register ? AppText.passwordHint : AppText.password,
         border: const OutlineInputBorder(),
       ),
     ),
     const SizedBox(height: 8),
     if (_register) ..._consentBoxes(),
     const SizedBox(height: 8),
-    FilledButton(onPressed: _busy ? null : _submit, child: Text(_register ? 'Üye Ol' : 'Giriş Yap')),
-    if (!_register) TextButton(onPressed: _busy ? null : _resetPassword, child: const Text('Şifremi unuttum')),
+    FilledButton(onPressed: _busy ? null : _submit, child: Text(_register ? AppText.signUp : AppText.signIn)),
+    if (!_register) TextButton(onPressed: _busy ? null : _resetPassword, child: const Text(AppText.forgotPassword)),
     TextButton(
       onPressed: _busy
           ? null
@@ -353,27 +356,27 @@ class _AccountPageState extends State<AccountPage> {
               _register = !_register;
               _error = '';
             }),
-      child: Text(_register ? 'Zaten üyeyim, giriş yap' : 'Ücretsiz üye ol'),
+      child: Text(_register ? AppText.alreadyMember : AppText.signUpFree),
     ),
     if (!_register) _links(),
   ];
 
   List<Widget> _consentStep() => [
-    const Text('Devam etmeden önce', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+    const Text(AppText.beforeContinue, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
     ..._consentBoxes(),
     FilledButton(
       onPressed: _busy
           ? null
           : () {
               if (!_terms) {
-                setState(() => _error = 'Devam etmek için koşulları kabul etmelisiniz.');
+                setState(() => _error = AppText.mustAcceptToContinue);
               } else {
                 _run(() => _saveProfile(_consent));
               }
             },
-      child: const Text('Kabul et ve devam'),
+      child: const Text(AppText.acceptAndContinue),
     ),
-    TextButton(onPressed: _busy ? null : _signOut, child: const Text('Vazgeç')),
+    TextButton(onPressed: _busy ? null : _signOut, child: const Text(AppText.cancel)),
   ];
 
   List<Widget> _signedIn() => [
@@ -384,8 +387,8 @@ class _AccountPageState extends State<AccountPage> {
     ),
     if (!_isMember) ...[
       for (final (key, label) in [
-        ('pref_push', 'Bildirim almak istiyorum'),
-        ('pref_email', 'E-posta ile haber almak istiyorum'),
+        ('pref_push', AppText.pushOptIn),
+        ('pref_email', AppText.mailOptIn),
       ])
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
@@ -399,18 +402,18 @@ class _AccountPageState extends State<AccountPage> {
         onPressed: _busy
             ? null
             : () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const AdminScreen())),
-        child: const Text('Yönetim paneli'),
+        child: const Text(AppText.adminPanel),
       ),
     if (_signedInWith('password'))
-      TextButton(onPressed: _busy ? null : _changePassword, child: const Text('Şifremi değiştir')),
+      TextButton(onPressed: _busy ? null : _changePassword, child: const Text(AppText.changePassword)),
     _links(),
     const SizedBox(height: 8),
-    FilledButton.tonal(onPressed: _busy ? null : _signOut, child: const Text('Çıkış Yap')),
+    FilledButton.tonal(onPressed: _busy ? null : _signOut, child: const Text(AppText.signOut)),
     if (!_isMember)
       TextButton(
         onPressed: _busy ? null : _delete,
         style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
-        child: const Text('Hesabımı sil'),
+        child: const Text(AppText.deleteAccount),
       ),
   ];
 
@@ -433,10 +436,11 @@ class _AccountPageState extends State<AccountPage> {
 
   Widget _page(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Hesap')),
+      appBar: AppBar(title: const Text(AppText.account)),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          const _AppearanceSection(),
           if (_busy) const LinearProgressIndicator(),
           if (_user == null) ..._signedOut() else if (!_busy && _needsConsent) ..._consentStep() else ..._signedIn(),
           if (_error.isNotEmpty)
@@ -446,6 +450,35 @@ class _AccountPageState extends State<AccountPage> {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Tema seçimi. Giriş durumundan bağımsız; cihazda saklanır.
+class _AppearanceSection extends StatelessWidget {
+  const _AppearanceSection();
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(AppText.appearance, style: Theme.of(context).textTheme.titleSmall),
+        const SizedBox(height: 8),
+        ValueListenableBuilder<ThemeMode>(
+          valueListenable: ThemeSettings.mode,
+          builder: (context, mode, _) => SegmentedButton<ThemeMode>(
+            segments: [
+              ButtonSegment(value: ThemeMode.system, label: Text(AppText.themeSystem)),
+              ButtonSegment(value: ThemeMode.light, label: Text(AppText.themeLight)),
+              ButtonSegment(value: ThemeMode.dark, label: Text(AppText.themeDark)),
+            ],
+            selected: {mode},
+            onSelectionChanged: (selection) => ThemeSettings.set(selection.first),
+          ),
+        ),
+        const SizedBox(height: 24),
+      ],
     );
   }
 }
@@ -477,20 +510,20 @@ class _PasswordDialogState extends State<_PasswordDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Şifre değiştir'),
+      title: const Text(AppText.changePasswordTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _field(_current, 'Mevcut şifre'),
+          _field(_current, AppText.currentPassword),
           const SizedBox(height: 12),
-          _field(_next, 'Yeni şifre (en az 8 karakter)'),
+          _field(_next, AppText.newPasswordHint),
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Vazgeç')),
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text(AppText.cancel)),
         FilledButton(
           onPressed: () => Navigator.pop(context, (_current.text, _next.text)),
-          child: const Text('Kaydet'),
+          child: const Text(AppText.save),
         ),
       ],
     );
@@ -518,28 +551,27 @@ class _DeleteDialogState extends State<_DeleteDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Hesabınız silinsin mi?'),
+      title: const Text(AppText.deleteConfirmTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           const Text(
-            'Hesabınız, kuponlarınız ve sanal kasanız kalıcı olarak silinir. '
-            'Mağaza aboneliği ayrıca iptal edilmelidir.',
+            AppText.deleteWarning + AppText.storeSubscriptionNote,
           ),
           const SizedBox(height: 12),
           if (widget.usePassword)
             TextField(
               controller: _pass,
               obscureText: true,
-              decoration: const InputDecoration(labelText: 'Şifreniz', border: OutlineInputBorder()),
+              decoration: const InputDecoration(labelText: AppText.yourPassword, border: OutlineInputBorder()),
             )
           else
-            const Text('Onaylamak için Google veya Apple hesabınızla bir kez daha girmeniz istenecek.'),
+            const Text(AppText.reconfirmHint),
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Vazgeç')),
-        TextButton(onPressed: () => Navigator.pop(context, _pass.text), child: const Text('Kalıcı olarak sil')),
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text(AppText.cancel)),
+        TextButton(onPressed: () => Navigator.pop(context, _pass.text), child: const Text(AppText.deletePermanently)),
       ],
     );
   }

@@ -7,10 +7,18 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 
 import 'account.dart';
+import 'l10n/app_text.dart';
 import 'services/ad_unlock_service.dart';
+import 'services/theme_settings.dart';
+import 'theme/app_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await ThemeSettings.load();
+  } catch (_) {
+    // Tercih okunamazsa varsayılan (sistem) temayla devam edilir.
+  }
   try {
     await Firebase.initializeApp();
     // Yalnız yerel deneme: --dart-define=EMU=true
@@ -30,32 +38,16 @@ class KenterApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const bg = Color(0xFFF2F1EC);
-    const accent = Color(0xFF0F7A47);
-    const ink = Color(0xFF161D18);
-
-    return MaterialApp(
-      title: 'KENTER',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        scaffoldBackgroundColor: bg,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: accent,
-          primary: accent,
-          surface: Colors.white,
-          onSurface: ink,
-        ),
-        cardTheme: CardThemeData(
-          color: Colors.white,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: const BorderSide(color: Color(0xFFDEDBD2)),
-          ),
-        ),
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: ThemeSettings.mode,
+      builder: (context, mode, _) => MaterialApp(
+        title: AppText.appName,
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light(),
+        darkTheme: AppTheme.dark(),
+        themeMode: mode,
+        home: const KenterShell(),
       ),
-      home: const KenterShell(),
     );
   }
 }
@@ -139,24 +131,24 @@ class _KenterShellState extends State<KenterShell> {
     final raceId = race['id'] as String?;
     final date = _feed?['date'] as String?;
     if (user == null || raceId == null || date == null) {
-      _snack('Kilit açmak için giriş yapmanız gerekiyor.');
+      _snack(AppText.loginRequiredUnlock);
       return;
     }
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('${race['city'] ?? ''} ${race['no'] ?? ''}. Koşu'),
-        content: const Text('Kısa bir reklam izleyerek bu koşunun KENTER analizini açabilirsiniz. Günlük 3 koşu hakkınız var.'),
+        title: Text(AppText.raceTitle('${race['city'] ?? ''}', '${race['no'] ?? ''}')),
+        content: const Text(AppText.unlockBody),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Vazgeç')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Reklam izle')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text(AppText.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text(AppText.watchAd)),
         ],
       ),
     );
     if (ok != true || !mounted) return;
     final earned = await _ads.showRewardedUnlock(uid: user.uid, raceId: raceId, date: date);
     if (!earned) {
-      _snack('Reklam tamamlanmadı; kilit açılmadı.');
+      _snack(AppText.adNotCompleted);
       return;
     }
     for (var i = 0; i < 10 && mounted; i++) {
@@ -168,7 +160,7 @@ class _KenterShellState extends State<KenterShell> {
       }
       await Future<void>.delayed(const Duration(seconds: 2));
     }
-    _snack('Kilit henüz açılmadı. Günlük hakkınız dolmuş olabilir; birkaç dakika sonra Bülteni yenileyin.');
+    _snack(AppText.unlockPending);
   }
 
   Future<void> _showAnalysis(Map<String, dynamic> race) async {
@@ -199,11 +191,11 @@ class _KenterShellState extends State<KenterShell> {
           padding: const EdgeInsets.all(16),
           children: [
             Text(
-              '${race['post'] ?? ''} · ${race['city'] ?? ''} ${race['no'] ?? ''}. Koşu',
+              AppText.raceHeader('${race['post'] ?? ''}', '${race['city'] ?? ''}', '${race['no'] ?? ''}'),
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
             ),
             const SizedBox(height: 8),
-            if (visible.isEmpty) const Text('Bu koşu için analiz verisi yok.'),
+            if (visible.isEmpty) const Text(AppText.noAnalysis),
             for (final h in visible)
               ListTile(
                 dense: true,
@@ -221,9 +213,9 @@ class _KenterShellState extends State<KenterShell> {
     final p = h['p'] as num?;
     final agf = h['agf'] as num?;
     final g = h['g'] as num?;
-    if (p != null) parts.add('Model %${(p * 100).round()}');
-    if (agf != null) parts.add('AGF %${agf.round()}');
-    if (g != null) parts.add('Ganyan ${g.toStringAsFixed(2).replaceAll('.', ',')}');
+    if (p != null) parts.add(AppText.modelPct((p * 100).round()));
+    if (agf != null) parts.add(AppText.agfPct(agf.round()));
+    if (g != null) parts.add(AppText.ganyanAmount(g.toStringAsFixed(2).replaceAll('.', ',')));
     return parts.join(' · ');
   }
 
@@ -237,19 +229,20 @@ class _KenterShellState extends State<KenterShell> {
     final races = (_feed?['races'] as List?)?.cast<Map<String, dynamic>>() ?? const [];
     return Scaffold(
       appBar: AppBar(
-        title: const Text('KENTER', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1.2)),
-        backgroundColor: const Color(0xFFF2F1EC),
+        title: const Text(AppText.appName, style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1.2)),
         actions: [
           IconButton(
             icon: const Icon(Icons.account_circle_outlined),
-            tooltip: 'Hesap',
+            tooltip: AppText.account,
             onPressed: _openAccount,
           ),
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: Chip(
-              label: Text(_isPro ? 'KENTER Pro' : 'Ücretsiz'),
-              backgroundColor: _isPro ? const Color(0x1F0F7A47) : const Color(0xFFECEAE2),
+              label: Text(_isPro ? AppText.proLabel : AppText.freeLabel),
+              backgroundColor: _isPro
+                  ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.12)
+                  : Theme.of(context).colorScheme.surfaceContainerHighest,
             ),
           ),
         ],
@@ -269,8 +262,8 @@ class _KenterShellState extends State<KenterShell> {
                     padding: const EdgeInsets.all(24),
                     child: Text(
                       _isPro
-                          ? 'KENTER Pro aktif — tüm modüller açık.'
-                          : 'Bu özellik KENTER Pro abonelerine açıktır. Bülten sekmesinden günlük 3 koşuyu ödüllü reklamla açabilirsiniz.',
+                          ? AppText.proActive
+                          : AppText.proNotice,
                       textAlign: TextAlign.center,
                     ),
                   ),
@@ -279,10 +272,10 @@ class _KenterShellState extends State<KenterShell> {
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.flag_outlined), label: 'Bülten'),
-          NavigationDestination(icon: Icon(Icons.confirmation_num_outlined), label: 'Hazır Kupon'),
-          NavigationDestination(icon: Icon(Icons.add_box_outlined), label: 'Kupon Yap'),
-          NavigationDestination(icon: Icon(Icons.bar_chart_outlined), label: 'Karnem'),
+          NavigationDestination(icon: Icon(Icons.flag_outlined), label: AppText.tabBulletin),
+          NavigationDestination(icon: Icon(Icons.confirmation_num_outlined), label: AppText.tabReady),
+          NavigationDestination(icon: Icon(Icons.add_box_outlined), label: AppText.tabBuild),
+          NavigationDestination(icon: Icon(Icons.bar_chart_outlined), label: AppText.tabRecord),
         ],
       ),
     );
@@ -308,7 +301,7 @@ class _BulletinTab extends StatelessWidget {
   Widget build(BuildContext context) {
     if (races.isEmpty) {
       return Center(
-        child: TextButton(onPressed: onRefresh, child: const Text('Bülteni Yenile')),
+        child: TextButton(onPressed: onRefresh, child: const Text(AppText.refreshBulletin)),
       );
     }
     return RefreshIndicator(
@@ -324,8 +317,8 @@ class _BulletinTab extends StatelessWidget {
             margin: const EdgeInsets.only(bottom: 10),
             child: ListTile(
               onTap: () => onRaceTap(r, unlocked),
-              title: Text('${r['post'] ?? '--:--'} · ${r['city']} ${r['no']}. Koşu', style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text(unlocked ? 'KENTER Analizi açık' : 'KENTER Analizi kilitli · Reklam ile açılabilir'),
+              title: Text(AppText.raceHeader('${r['post'] ?? '--:--'}', '${r['city']}', '${r['no']}'), style: const TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text(unlocked ? AppText.analysisOpen : AppText.analysisLocked),
               trailing: Icon(unlocked ? Icons.lock_open : Icons.lock_outline),
             ),
           );

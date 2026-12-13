@@ -2495,7 +2495,7 @@ function renderBuilderTab() {
 
   const rightCol = el("div", "stack");
   if (builder.drafts.some((d) => d.fallbackAgf)) {
-    rightCol.append(el("div", "banner", "Bazı ayaklarda V10 sabah tahmini henüz oluşmadığı için geçici olarak AGF payları kullanılıyor."));
+    rightCol.append(el("div", "banner", "Bazı koşularda model tahmini henüz hazır değil; şimdilik halkın tercihleri kullanılıyor."));
   }
 
   builder.drafts.forEach((draft, dIdx) => {

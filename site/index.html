@@ -282,6 +282,9 @@ nav.tabs button .nav-ico{width:17px;height:17px;flex:none;display:block}
 /* Hero next-race card */
 .hero{padding:16px;border:2px solid var(--accent);margin-top:14px}
 .hero-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px}
+.hero-next,.hero-time{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.hero-next b{font-size:1.12rem}
+.hero-label{font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
 .count{
   font-size:clamp(1.85rem,1.4rem + 1.8vw,2.5rem);font-weight:800;
   font-variant-numeric:tabular-nums;color:var(--accent);line-height:1.1;
@@ -865,8 +868,11 @@ dialog::backdrop{background:rgba(0,0,0,.55);overflow:hidden;overscroll-behavior:
 
 footer{
   margin-top:28px;padding-top:14px;border-top:1px solid var(--line);
-  font-size:.82rem;color:var(--soft);
+  font-size:.82rem;color:var(--soft);text-align:center;
 }
+.foot-links{display:flex;flex-wrap:wrap;justify-content:center;gap:0 24px;margin-bottom:6px}
+.foot-links a{display:inline-flex;align-items:center;min-height:36px;font-weight:650;text-decoration:none}
+.foot-links a:hover{text-decoration:underline}
 [hidden]{display:none !important}
 div.r-row{flex-wrap:wrap}              /* at detayı her genişlikte satırın altına insin */
 div.r-row .r-meta{white-space:normal}   /* telefonda takı ve galop kesilmesin */
@@ -904,6 +910,7 @@ div.r-row .r-meta{white-space:normal}   /* telefonda takı ve galop kesilmesin *
   main{max-width:1320px}
   .hero{padding:8px 16px;margin-top:10px}
   .hero-head{align-items:center}
+  .hero-time{margin-left:auto}
   .hero .count{font-size:1.6rem}
   .opp-strip{padding:10px 14px;margin-bottom:10px}
   .opp-grid{grid-template-columns:repeat(auto-fit,minmax(560px,1fr));gap:8px;margin-top:8px}
@@ -1019,12 +1026,20 @@ div.r-row .r-meta{white-space:normal}   /* telefonda takı ve galop kesilmesin *
 
   <div id="app"></div>
 
-  <footer>KENTER · ✓ tutan bahis (yanında TJK'nın ilan ettiği ikramiye), ✗ tutmayan. İstatistiksel yarış analizi ve kağıt üstü takip defteridir, gerçek para içermez. Resmî bahisler yalnız TJK ve yetkili bayiler üzerinden oynanır. <a href="gizlilik.html">Gizlilik</a> · <a href="kosullar.html">Koşullar</a></footer>
+  <footer>
+    <nav class="foot-links" aria-label="Site bağlantıları">
+      <a href="kilavuz.html">Kullanım Kılavuzu</a>
+      <a href="gizlilik.html">Gizlilik Politikası</a>
+      <a href="kosullar.html">Kullanım Koşulları</a>
+      <a href="gizlilik.html#iletisim">İletişim</a>
+    </nav>
+    <div>© 2026 KENTER · İstatistiksel analiz ve sanal kupon defteridir; gerçek para içermez. Resmî bahisler yalnız TJK ve yetkili bayilerde oynanır.</div>
+  </footer>
 </main>
 
 <dialog id="consent-dialog" aria-labelledby="consent-title">
   <div class="dialog-head"><h1 id="consent-title">Devam etmeden önce</h1></div>
-  <label class="check-row consent"><input type="checkbox" id="consent-terms"><span>18 yaşından büyüğüm; <a href="kosullar.html" target="_blank">Kullanım Koşulları</a> ve <a href="gizlilik.html" target="_blank">Gizlilik Metni</a>’ni okudum, kabul ediyorum.</span></label>
+  <label class="check-row consent"><input type="checkbox" id="consent-terms"><span>18 yaşından büyüğüm; <a href="kosullar.html" target="_blank">Kullanım Koşulları</a> ve <a href="gizlilik.html" target="_blank">Gizlilik Politikası</a>’nı okudum, kabul ediyorum.</span></label>
 <label class="check-row consent"><input type="checkbox" id="consent-push"><span>Bildirim almak istiyorum (isteğe bağlı)</span></label>
 <label class="check-row consent"><input type="checkbox" id="consent-mail"><span>E-posta ile haber almak istiyorum (isteğe bağlı)</span></label>
   <div id="consent-error" class="form-error" role="status" aria-live="polite"></div>
@@ -1133,7 +1148,7 @@ div.r-row .r-meta{white-space:normal}   /* telefonda takı ve galop kesilmesin *
       <input class="input" type="password" id="signup-pass" name="new-password" autocomplete="new-password"
              placeholder="••••••••" minlength="8" enterkeyhint="done" required>
     </div>
-    <label class="check-row consent"><input type="checkbox" id="signup-terms"><span>18 yaşından büyüğüm; <a href="kosullar.html" target="_blank">Kullanım Koşulları</a> ve <a href="gizlilik.html" target="_blank">Gizlilik Metni</a>’ni okudum, kabul ediyorum.</span></label>
+    <label class="check-row consent"><input type="checkbox" id="signup-terms"><span>18 yaşından büyüğüm; <a href="kosullar.html" target="_blank">Kullanım Koşulları</a> ve <a href="gizlilik.html" target="_blank">Gizlilik Politikası</a>’nı okudum, kabul ediyorum.</span></label>
 <label class="check-row consent"><input type="checkbox" id="signup-push"><span>Bildirim almak istiyorum (isteğe bağlı)</span></label>
 <label class="check-row consent"><input type="checkbox" id="signup-mail"><span>E-posta ile haber almak istiyorum (isteğe bağlı)</span></label>
     <button type="submit" id="signup-submit" class="btn primary" style="width:100%;min-height:46px;font-size:.94rem">E-posta ile Üye Ol</button>

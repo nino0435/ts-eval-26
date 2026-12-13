@@ -480,8 +480,10 @@ const raceName = (r) => `${r.city} ${r.no}. koşu`;
 function left(ms) {
   const s = Math.max(0, Math.floor(ms / 1000));
   const h = Math.floor(s / 3600);
-  const mmss = `${String(Math.floor(s / 60) % 60).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
-  return h ? `${h}:${mmss}` : mmss;
+  const m = Math.floor(s / 60) % 60;
+  const two = (v) => String(v).padStart(2, "0");
+  if (h) return `${h} sa ${two(m)} dk`;
+  return m ? `${m} dk ${two(s % 60)} sn` : `${s % 60} sn`;
 }
 
 function el(tag, cls, ...kids) {
@@ -1110,7 +1112,7 @@ function accountSection() {
     return el("label", "check-row", box, el("span", "", label));
   };
   const links = el("div", "legal-links soft");
-  for (const [href, text] of [["gizlilik.html", "Gizlilik Metni"], ["kosullar.html", "Kullanım Koşulları"]]) {
+  for (const [href, text] of [["gizlilik.html", "Gizlilik Politikası"], ["kosullar.html", "Kullanım Koşulları"]]) {
     const link = el("a", "", text);
     link.href = href;
     link.target = "_blank";
@@ -4529,8 +4531,14 @@ function draw() {
       if (next) {
         appEl.append(el("section", "card hero",
           el("div", "hero-head",
-            el("div", "soft", `Sıradaki koşu · ${next.post} · ${raceName(next)}`),
-            timer(next.post, "count")
+            el("div", "hero-next",
+              el("span", "hero-label", "Sıradaki koşu"),
+              el("b", "", `${raceName(next)} · saat ${next.post}`)
+            ),
+            el("div", "hero-time",
+              el("span", "soft", "Başlamasına"),
+              timer(next.post, "count")
+            )
           ),
           ...(wide.matches ? [] : raceBody(next))
         ));

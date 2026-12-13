@@ -5,6 +5,7 @@ import {
   createUserWithEmailAndPassword,
   getAuth,
   onAuthStateChanged,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -636,6 +637,7 @@ function showSignup(on) {
   loginForm.hidden = on;
   authSwitch.textContent = on ? "Zaten üye misiniz? Giriş yapın" : "Yeni misiniz? Ücretsiz üye olun";
   loginError.textContent = "";
+  resetInfo.textContent = "";
 }
 
 function openAuthModal(subtitle = "Devam etmek için tek tıkla giriş yapın.") {
@@ -690,6 +692,40 @@ const signupSubmit = document.getElementById("signup-submit");
 const signupError = document.getElementById("signup-error");
 const authSwitch = document.getElementById("auth-switch");
 authSwitch.addEventListener("click", () => showSignup(signupForm.hidden));
+const forgotBtn = document.getElementById("forgot-pass");
+const resetInfo = document.getElementById("reset-info");
+forgotBtn.addEventListener("click", async () => {
+  loginError.textContent = resetInfo.textContent = "";
+  const raw = emailInput.value.trim();
+  const email = toAuthEmail(raw);
+  if (!raw) {
+    loginError.textContent = "Önce e-posta adresinizi yazın.";
+    emailInput.focus();
+    return;
+  }
+  if (email.endsWith(DEFAULT_USER_DOMAIN)) {
+    loginError.textContent = "Kullanıcı adıyla girenlerin şifresini yönetici yeniler.";
+    return;
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    loginError.textContent = "Geçerli bir e-posta adresi girin.";
+    return;
+  }
+  forgotBtn.disabled = true;
+  try {
+    auth.languageCode = "tr";
+    await sendPasswordResetEmail(auth, email).catch((err) => {
+      if (err?.code !== "auth/user-not-found") throw err;
+    });
+    resetInfo.textContent = "Bu adrese kayıtlı hesap varsa şifre yenileme e-postası gönderildi. Gereksiz (spam) klasörüne de bakın.";
+  } catch (err) {
+    loginError.textContent = err?.code === "auth/too-many-requests"
+      ? "Çok fazla deneme yapıldı. Biraz bekleyip tekrar deneyin."
+      : "E-posta gönderilemedi. Bağlantınızı kontrol edip tekrar deneyin.";
+  } finally {
+    forgotBtn.disabled = false;
+  }
+});
 
 // Safari fallback for closedby="any" light dismiss
 if (!("closedBy" in HTMLDialogElement.prototype)) {

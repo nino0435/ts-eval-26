@@ -164,6 +164,36 @@ class _AccountPageState extends State<AccountPage> {
     });
   }
 
+  Future<void> _resetPassword() async {
+    final raw = _email.text.trim();
+    final email = toAuthEmail(raw);
+    if (raw.isEmpty) {
+      setState(() => _error = 'Önce e-posta adresinizi yazın.');
+      return;
+    }
+    if (email.endsWith(_userDomain)) {
+      setState(() => _error = 'Kullanıcı adıyla girenlerin şifresini yönetici yeniler.');
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    await _run(() async {
+      final auth = FirebaseAuth.instance;
+      await auth.setLanguageCode('tr');
+      try {
+        await auth.sendPasswordResetEmail(email: email);
+      } on FirebaseAuthException catch (e) {
+        if (e.code != 'user-not-found') rethrow;
+      }
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Bu adrese kayıtlı hesap varsa şifre yenileme e-postası gönderildi. Gereksiz (spam) klasörüne de bakın.',
+          ),
+        ),
+      );
+    });
+  }
+
   /// Yeni hesapsa onay adımı _load sonrası kendiliğinden açılır.
   Future<void> _social({required bool apple}) => _run(() async {
     final auth = FirebaseAuth.instance;
@@ -292,6 +322,7 @@ class _AccountPageState extends State<AccountPage> {
     if (_register) ..._consentBoxes(),
     const SizedBox(height: 8),
     FilledButton(onPressed: _busy ? null : _submit, child: Text(_register ? 'Üye Ol' : 'Giriş Yap')),
+    if (!_register) TextButton(onPressed: _busy ? null : _resetPassword, child: const Text('Şifremi unuttum')),
     TextButton(
       onPressed: _busy
           ? null

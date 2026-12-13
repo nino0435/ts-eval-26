@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Site (site/app.js) ile aynı değerler.
@@ -250,13 +251,22 @@ class _AccountPageState extends State<AccountPage> {
   List<Widget> _signedOut() => [
     OutlinedButton.icon(
       onPressed: _busy ? null : () => _social(apple: false),
-      icon: const Icon(Icons.account_circle_outlined),
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(48),
+        backgroundColor: Colors.white,
+        foregroundColor: const Color(0xFF1F1F1F),
+        side: const BorderSide(color: Color(0xFF747775)),
+        textStyle: const TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
+      ),
+      icon: Image.asset('assets/google-g-light.png', width: 20, height: 20),
       label: const Text('Google ile devam et'),
     ),
-    OutlinedButton.icon(
+    const SizedBox(height: 10),
+    SignInWithAppleButton(
       onPressed: _busy ? null : () => _social(apple: true),
-      icon: const Icon(Icons.apple),
-      label: const Text('Apple ile devam et'),
+      text: 'Apple ile devam et',
+      height: 48,
+      borderRadius: const BorderRadius.all(Radius.circular(24)),
     ),
     const Padding(
       padding: EdgeInsets.symmetric(vertical: 12),

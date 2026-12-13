@@ -656,9 +656,23 @@ button.r-row[aria-pressed=true] .r-check{
   font-weight:700;font-size:.93rem;display:inline-flex;align-items:center;justify-content:center;gap:10px;
   cursor:pointer;transition:background-color .15s,border-color .15s;
 }
-.social-btn:hover{background:var(--card-subtle);border-color:var(--accent)}
-.social-btn.apple{background:#111513;color:#ffffff;border-color:#111513}
-.social-btn.apple:hover{background:#232a26}
+/* Apple/Google marka kuralları: açık temada Apple siyah, koyu temada beyaz; G logosu renkli */
+.social-btn{font-weight:600}
+.social-btn.apple{background:#000;color:#fff;border-color:#000}
+.social-btn.google{background:#fff;color:#1f1f1f;border-color:#747775}
+.social-btn:hover{filter:brightness(.94)}
+.social-btn svg{width:16px;height:20px;fill:currentColor;margin:0 2px}
+.g-ico{width:20px;height:20px;background:url(google-g-light.png) center/contain}
+:root[data-theme=dark] .social-btn.apple{background:#fff;color:#000;border-color:#fff}
+:root[data-theme=dark] .social-btn.google{background:#131314;color:#e3e3e3;border-color:#8e918f}
+:root[data-theme=dark] .social-btn:hover{filter:brightness(1.12)}
+:root[data-theme=dark] .g-ico{background-image:url(google-g-dark.png)}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme=light]) .social-btn.apple{background:#fff;color:#000;border-color:#fff}
+  :root:not([data-theme=light]) .social-btn.google{background:#131314;color:#e3e3e3;border-color:#8e918f}
+  :root:not([data-theme=light]) .social-btn:hover{filter:brightness(1.12)}
+  :root:not([data-theme=light]) .g-ico{background-image:url(google-g-dark.png)}
+}
 .auth-divider{
   display:flex;align-items:center;gap:10px;margin:14px 0 10px;
   color:var(--soft);font-size:.78rem;font-weight:600;
@@ -968,8 +982,8 @@ div.r-row .r-meta{white-space:normal}   /* telefonda takı ve galop kesilmesin *
   </div>
   <p id="auth-subtitle" class="soft" style="margin:0 0 12px">Devam etmek için tek tıkla giriş yapın.</p>
   <div class="social-stack">
-    <button type="button" id="btn-apple-signin" class="social-btn apple">Apple ile Giriş Yap</button>
-    <button type="button" id="btn-google-signin" class="social-btn">Google ile Giriş Yap</button>
+    <button type="button" id="btn-apple-signin" class="social-btn apple"><svg viewBox="0 0 25 31" aria-hidden="true"><path d="M12.69 8.91C11.48 8.91 9.61 7.51 7.63 7.57C5.02 7.6 2.63 9.09 1.29 11.46C-1.42 16.2 0.59 23.22 3.23 27.07C4.52 28.95 6.05 31.07 8.08 31C10.02 30.91 10.75 29.72 13.11 29.72C15.45 29.72 16.12 31 18.17 30.95C20.27 30.91 21.6 29.04 22.87 27.14C24.35 24.96 24.97 22.85 25 22.73C24.95 22.71 20.93 21.15 20.88 16.46C20.85 12.53 24.05 10.65 24.2 10.57C22.38 7.87 19.57 7.57 18.59 7.5C16.03 7.3 13.89 8.91 12.69 8.91ZM17.01 4.95C18.09 3.64 18.81 1.81 18.61 0C17.06 0.07 15.2 1.04 14.09 2.35C13.09 3.51 12.23 5.37 12.46 7.15C14.17 7.28 15.93 6.26 17.01 4.95Z"/></svg>Apple ile Giriş Yap</button>
+    <button type="button" id="btn-google-signin" class="social-btn google"><span class="g-ico" aria-hidden="true"></span>Google ile Giriş Yap</button>
   </div>
   <div class="auth-divider">veya</div>
   <form id="signup-form" method="post" novalidate style="margin-block-end:8px">

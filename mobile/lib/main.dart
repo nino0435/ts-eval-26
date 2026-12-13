@@ -1,14 +1,23 @@
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+
+import 'account.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
     await Firebase.initializeApp();
+    // Yalnız yerel deneme: --dart-define=EMU=true
+    if (const bool.fromEnvironment('EMU')) {
+      await FirebaseAuth.instance.useAuthEmulator('localhost', 9099);
+      FirebaseFirestore.instance.useFirestoreEmulator('localhost', 8080);
+      FirebaseFunctions.instanceFor(region: 'europe-west1').useFunctionsEmulator('localhost', 5001);
+    }
   } catch (_) {
     // Native google-services.json / GoogleService-Info.plist eklendiğinde otomatik bağlanır.
   }
@@ -72,6 +81,7 @@ class _KenterShellState extends State<KenterShell> {
   Future<void> _loadFeed() async {
     setState(() => _loading = true);
     try {
+      _isPro = false;
       final user = FirebaseAuth.instance.currentUser;
       if (user != null) {
         final mSnap = await FirebaseFirestore.instance.doc('members/${user.uid}').get();
@@ -91,6 +101,11 @@ class _KenterShellState extends State<KenterShell> {
     }
   }
 
+  Future<void> _openAccount() async {
+    await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const AccountPage()));
+    await _loadFeed();
+  }
+
   @override
   Widget build(BuildContext context) {
     final races = (_feed?['races'] as List?)?.cast<Map<String, dynamic>>() ?? const [];
@@ -99,6 +114,11 @@ class _KenterShellState extends State<KenterShell> {
         title: const Text('KENTER', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: 1.2)),
         backgroundColor: const Color(0xFFF2F1EC),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.account_circle_outlined),
+            tooltip: 'Hesap',
+            onPressed: _openAccount,
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: Chip(

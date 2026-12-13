@@ -43,6 +43,8 @@ dependencies:
   purchases_flutter: ^12.2.0
   google_mobile_ads: ^9.3.0
   intl: ^0.20.3
+  cloud_functions: ^7.1.0
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:

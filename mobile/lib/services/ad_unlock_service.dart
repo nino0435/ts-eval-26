@@ -15,10 +15,20 @@ abstract class AdUnlockService {
 }
 
 class AdMobUnlockService implements AdUnlockService {
-  // Test ID'leri; canlı yayında AdMob Console'dan alınan gerçek birim ID'leri konur.
-  static String get _adUnitId => defaultTargetPlatform == TargetPlatform.iOS
-      ? const String.fromEnvironment('ADMOB_REWARDED_IOS', defaultValue: 'ca-app-pub-3940256099942544/1712485313')
-      : const String.fromEnvironment('ADMOB_REWARDED_ANDROID', defaultValue: 'ca-app-pub-3940256099942544/5224354917');
+  // Geliştirme (debug) derlemeleri Google'ın test birimlerini kullanır; AdMob hesabının
+  // gerçek ödüllü birimleri yayın derlemelerinde kullanılır.
+  static const _testIos = 'ca-app-pub-3940256099942544/1712485313';
+  static const _testAndroid = 'ca-app-pub-3940256099942544/5224354917';
+  static const _liveIos = 'ca-app-pub-6968426479669048/9484910563';
+  static const _liveAndroid = 'ca-app-pub-6968426479669048/8836550018';
+
+  static String get _adUnitId {
+    final ios = defaultTargetPlatform == TargetPlatform.iOS;
+    if (kDebugMode) return ios ? _testIos : _testAndroid;
+    return ios
+        ? const String.fromEnvironment('ADMOB_REWARDED_IOS', defaultValue: _liveIos)
+        : const String.fromEnvironment('ADMOB_REWARDED_ANDROID', defaultValue: _liveAndroid);
+  }
 
   @override
   Future<void> initialize() async {

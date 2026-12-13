@@ -157,6 +157,31 @@ export const claimWebPreview = onCall(
 );
 
 /**
+ * Hesabımı sil: kuponlar, kasa defteri, profil ve giriş hesabı kalıcı olarak silinir.
+ * Yöneticinin açtığı üyelikler (members) buradan silinmez.
+ */
+export const deleteMyAccount = onCall(
+  { region: REGION, maxInstances: MAX_INSTANCES },
+  async (request) => {
+    const uid = request.auth?.uid;
+    if (!uid) {
+      throw new HttpsError("unauthenticated", "Giriş yapmanız gerekiyor.");
+    }
+    if (Date.now() / 1000 - Number(request.auth.token.auth_time || 0) > 600) {
+      throw new HttpsError("failed-precondition", "Güvenlik için çıkış yapıp yeniden giriş yapın, sonra silin.");
+    }
+    if ((await db.doc(`members/${uid}`).get()).exists) {
+      throw new HttpsError("permission-denied", "Bu üyelik yönetici tarafından açıldı; silmek için bize yazın.");
+    }
+    await db.recursiveDelete(db.doc(`users/${uid}`));
+    await db.doc(`user_profiles/${uid}`).delete();
+    await db.doc(`entitlements/${uid}`).delete();
+    await auth.deleteUser(uid);
+    return { ok: true };
+  }
+);
+
+/**
  * 3. RevenueCat Abonelik Senkron Webhook'u -> Firestore + Auth Custom Claim
  */
 export const revenuecatWebhook = onRequest(

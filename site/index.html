@@ -753,6 +753,9 @@ button.r-row[aria-pressed=true] .r-check{
   display:flex;align-items:center;gap:9px;min-height:40px;padding:4px 2px;cursor:pointer;
   font-size:.9rem;font-weight:600;
 }
+.check-row.consent{font-weight:500;font-size:.84rem;align-items:flex-start}
+.check-row.consent input{margin-top:3px}
+.check-row a,footer a,.legal-links a{color:var(--accent)}
 .check-row input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent);cursor:pointer;flex:none}
 .sub-details{
   border:1px solid var(--line);border-radius:11px;background:var(--card-subtle);margin-block-end:14px;
@@ -941,8 +944,20 @@ div.r-row .r-meta{white-space:normal}   /* telefonda takı ve galop kesilmesin *
 
   <div id="app"></div>
 
-  <footer>KENTER · ✓ tutan bahis (yanında TJK'nın ilan ettiği ikramiye), ✗ tutmayan. İstatistiksel yarış analizi ve kağıt üstü takip defteridir, gerçek para içermez. Resmî bahisler yalnız TJK ve yetkili bayiler üzerinden oynanır.</footer>
+  <footer>KENTER · ✓ tutan bahis (yanında TJK'nın ilan ettiği ikramiye), ✗ tutmayan. İstatistiksel yarış analizi ve kağıt üstü takip defteridir, gerçek para içermez. Resmî bahisler yalnız TJK ve yetkili bayiler üzerinden oynanır. <a href="gizlilik.html">Gizlilik</a> · <a href="kosullar.html">Koşullar</a></footer>
 </main>
+
+<dialog id="consent-dialog" aria-labelledby="consent-title">
+  <div class="dialog-head"><h1 id="consent-title">Devam etmeden önce</h1></div>
+  <label class="check-row consent"><input type="checkbox" id="consent-terms"><span>18 yaşından büyüğüm; <a href="kosullar.html" target="_blank">Kullanım Koşulları</a> ve <a href="gizlilik.html" target="_blank">Gizlilik Metni</a>’ni okudum, kabul ediyorum.</span></label>
+<label class="check-row consent"><input type="checkbox" id="consent-push"><span>Bildirim almak istiyorum (isteğe bağlı)</span></label>
+<label class="check-row consent"><input type="checkbox" id="consent-mail"><span>E-posta ile haber almak istiyorum (isteğe bağlı)</span></label>
+  <div id="consent-error" class="form-error" role="status" aria-live="polite"></div>
+  <div class="dialog-actions">
+    <button type="button" id="consent-no" class="btn">Vazgeç</button>
+    <button type="button" id="consent-yes" class="btn primary">Kabul et ve devam</button>
+  </div>
+</dialog>
 
 <dialog id="auth-dialog" closedby="any" aria-labelledby="auth-title">
   <div class="dialog-head">
@@ -970,6 +985,9 @@ div.r-row .r-meta{white-space:normal}   /* telefonda takı ve galop kesilmesin *
       <input class="input" type="password" id="signup-pass" name="new-password" autocomplete="new-password"
              placeholder="••••••••" minlength="8" enterkeyhint="done" required>
     </div>
+    <label class="check-row consent"><input type="checkbox" id="signup-terms"><span>18 yaşından büyüğüm; <a href="kosullar.html" target="_blank">Kullanım Koşulları</a> ve <a href="gizlilik.html" target="_blank">Gizlilik Metni</a>’ni okudum, kabul ediyorum.</span></label>
+<label class="check-row consent"><input type="checkbox" id="signup-push"><span>Bildirim almak istiyorum (isteğe bağlı)</span></label>
+<label class="check-row consent"><input type="checkbox" id="signup-mail"><span>E-posta ile haber almak istiyorum (isteğe bağlı)</span></label>
     <button type="submit" id="signup-submit" class="btn primary" style="width:100%;min-height:46px;font-size:.94rem">E-posta ile Üye Ol</button>
     <div id="signup-error" class="form-error" role="status" aria-live="polite"></div>
   </form>
@@ -1076,6 +1094,6 @@ div.r-row .r-meta{white-space:normal}   /* telefonda takı ve galop kesilmesin *
   </form>
 </dialog>
 
-<script type="module" src="app.js?v=20261213-5"></script>
+<script type="module" src="app.js?v=20261213-6"></script>
 </body>
 </html>

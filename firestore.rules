@@ -385,10 +385,16 @@ service cloud.firestore {
     // Shared field-level validator for user_profiles/{uid} (called on both create and update)
     // Strictly forbids privilege fields (pro, founder, role, active).
     function isValidUserProfileFields(data, expectedUid) {
-      let allowedFields = ['uid', 'display_name', 'email', 'created_at', 'updated_at'];
+      let baseFields = ['uid', 'display_name', 'email', 'created_at', 'updated_at'];
+      let allowedFields = ['uid', 'display_name', 'email', 'created_at', 'updated_at',
+        'terms_version', 'terms_accepted_at', 'pref_push', 'pref_email'];
 
       return hasOnlyAllowedFields(data, allowedFields) &&
-        hasRequiredFields(data, allowedFields) &&
+        hasRequiredFields(data, baseFields) &&
+        (!('terms_version' in data) || isValidString(data.terms_version, 1, 20)) &&
+        (!('terms_accepted_at' in data) || data.terms_accepted_at is timestamp) &&
+        (!('pref_push' in data) || data.pref_push is bool) &&
+        (!('pref_email' in data) || data.pref_email is bool) &&
         isValidMemberId(expectedUid) &&
         data.uid is string &&
         data.uid == expectedUid &&

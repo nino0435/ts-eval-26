@@ -796,13 +796,20 @@ signupForm.addEventListener("submit", async (e) => {
     signupPassInput.focus();
     return;
   }
+  const consent = readConsent("signup");
+  if (!consent) {
+    signupError.textContent = "Üye olmak için koşulları kabul etmelisiniz.";
+    return;
+  }
   signupSubmit.disabled = true;
   signupSubmit.textContent = "Üyelik oluşturuluyor…";
+  pendingConsent = consent;
   try {
     // Hesap açılınca onAuthStateChanged, members dışındaki Ücretsiz üyelik profilini (user_profiles) kendisi yazar.
     await createUserWithEmailAndPassword(auth, email, pass);
     signupPassInput.value = "";
   } catch (err) {
+    pendingConsent = null;
     const code = err?.code || "";
     if (code === "auth/email-already-in-use") {
       signupError.textContent = "Bu e-posta ile zaten üyelik var. Giriş yapın.";
@@ -823,6 +830,103 @@ signupForm.addEventListener("submit", async (e) => {
     signupSubmit.textContent = "E-posta ile Üye Ol";
   }
 });
+
+// ---------------------------------------------------------------- koşul onayı, tercihler, hesap silme
+const TERMS_VERSION = "2026-12-13";
+let pendingConsent = null;          // e-posta kayıt formunda verilen onay
+let myProfile = null;               // ücretsiz üyenin user_profiles belgesi
+let deleteArmed = false;
+let deleteError = "";
+
+function readConsent(prefix) {
+  if (!document.getElementById(`${prefix}-terms`).checked) return null;
+  return {
+    pref_push: document.getElementById(`${prefix}-push`).checked,
+    pref_email: document.getElementById(`${prefix}-mail`).checked,
+  };
+}
+
+function askConsent() {
+  const dlg = document.getElementById("consent-dialog");
+  const err = document.getElementById("consent-error");
+  err.textContent = "";
+  return new Promise((resolve) => {
+    const done = (value) => { dlg.oncancel = null; dlg.close(); resolve(value); };
+    document.getElementById("consent-yes").onclick = () => {
+      const c = readConsent("consent");
+      if (c) done(c);
+      else err.textContent = "Devam etmek için koşulları kabul etmelisiniz.";
+    };
+    document.getElementById("consent-no").onclick = () => done(null);
+    dlg.oncancel = (e) => e.preventDefault();
+    if (authDialog?.open) authDialog.close("signedin");
+    dlg.showModal();
+  });
+}
+
+function profilePayload(user, extra) {
+  return {
+    uid: user.uid,
+    display_name: String(user.displayName || user.email?.split("@")[0] || "Üye").slice(0, 80),
+    email: String(user.email || "").slice(0, 120),
+    updated_at: serverTimestamp(),
+    ...extra,
+  };
+}
+
+async function savePref(key, value) {
+  try {
+    await setDoc(doc(db, "user_profiles", currentUser.uid), profilePayload(currentUser, { [key]: value }), { merge: true });
+    myProfile = { ...myProfile, [key]: value };
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function deleteAccount() {
+  try {
+    await httpsCallable(functions, "deleteMyAccount")();
+    profileDialog.close("close");
+    await signOut(auth);
+    showToast("Hesabınız silindi.");
+    draw();
+  } catch (err) {
+    deleteError = err?.message || "Hesap silinemedi. Tekrar deneyin.";
+    renderProfileContent();
+  }
+}
+
+function accountSection() {
+  const toggle = (key, label) => {
+    const box = el("input");
+    box.type = "checkbox";
+    box.checked = Boolean(myProfile?.[key]);
+    box.addEventListener("change", async () => { if (!(await savePref(key, box.checked))) box.checked = !box.checked; });
+    return el("label", "check-row", box, el("span", "", label));
+  };
+  const links = el("div", "legal-links soft");
+  for (const [href, text] of [["gizlilik.html", "Gizlilik Metni"], ["kosullar.html", "Kullanım Koşulları"]]) {
+    const link = el("a", "", text);
+    link.href = href;
+    link.target = "_blank";
+    links.append(link, " ");
+  }
+  if (isLegacyMember) return el("div", "profile-list", links);
+  return el("div", "profile-list",
+    toggle("pref_push", "Bildirim almak istiyorum (mobil uygulama)"),
+    toggle("pref_email", "E-posta ile haber almak istiyorum"),
+    links,
+    deleteArmed
+      ? el("div", "limit-alert",
+          "Hesabınız, kuponlarınız ve sanal kasanız kalıcı olarak silinir. Mağaza aboneliği ayrıca iptal edilmelidir.",
+          el("div", "row",
+            btn("Evet, kalıcı olarak sil", "btn sm primary", deleteAccount),
+            btn("Vazgeç", "btn sm", () => { deleteArmed = false; renderProfileContent(); })),
+          deleteError ? el("div", "", deleteError) : null)
+      : btn("Hesabımı sil", "btn sm", () => { deleteArmed = true; deleteError = ""; renderProfileContent(); })
+  );
+}
 
 function renderProfileContent() {
   if (!currentUser || !currentMember) return;
@@ -870,12 +974,14 @@ function renderProfileContent() {
         )
       )
     ),
-    el("div", "profile-list", ...rows)
+    el("div", "profile-list", ...rows),
+    accountSection()
   );
 }
 
 function openProfileModal() {
   if (!currentUser || !currentMember) return;
+  deleteArmed = false;
   renderProfileContent();
   profileDialog.showModal();
 }
@@ -1237,6 +1343,7 @@ function stopSession() {
   clearInterval(tickTimer); tickTimer = null;
   currentUser = null;
   currentMember = null;
+  myProfile = null;
   isLegacyMember = false;
   currentEntitlement = null;
   hasProClaim = false;
@@ -1294,14 +1401,22 @@ onAuthStateChanged(auth, async (user) => {
       currentMember = { name: fallbackName, email: user.email || "", role: "member" };
       const profRef = doc(db, "user_profiles", user.uid);
       const profSnap = await getDoc(profRef).catch(() => null);
-      const profPayload = {
-        uid: user.uid,
-        display_name: fallbackName.slice(0, 80),
-        email: String(user.email || "").slice(0, 120),
-        updated_at: serverTimestamp(),
-      };
-      if (!profSnap?.exists()) profPayload.created_at = serverTimestamp();
-      setDoc(profRef, profPayload, { merge: true }).catch(() => {});
+      const isNew = Boolean(profSnap) && !profSnap.exists();   // okunamadıysa "yeni" sayılmaz
+      let extra = {};
+      if (profSnap && !profSnap.data()?.terms_version) {
+        const consent = pendingConsent || (await askConsent());
+        if (!consent) {
+          // Yeni açılan hesabın e-postası tutulmaz; eski üyenin yalnız oturumu kapanır.
+          if (isNew) await httpsCallable(functions, "deleteMyAccount")().catch(() => {});
+          await signOut(auth);
+          return;
+        }
+        extra = { ...consent, terms_version: TERMS_VERSION, terms_accepted_at: serverTimestamp() };
+      }
+      pendingConsent = null;
+      myProfile = { ...profSnap?.data(), ...extra };
+      if (isNew) extra.created_at = serverTimestamp();
+      setDoc(profRef, profilePayload(user, extra), { merge: true }).catch(() => {});
       subscribePublicUserAccess(user.uid);
     }
 

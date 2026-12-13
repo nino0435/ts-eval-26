@@ -2614,7 +2614,7 @@ function renderBuilderTab() {
     const d0Aff = checkCouponAffordability(wallet, d0.cost);
     const probTxt = d0.hitProb != null ? `Tahmini %${(d0.hitProb * 100).toFixed(1)}` : "";
     parts.push(
-      el("div", "builder-sticky-bar has-mobile-nav",
+      el("div", "builder-sticky-bar",
         el("div", "builder-sticky-meta",
           el("b", "", `${money.format(d0.cost)} TL`),
           el("span", "", `${whole.format(d0.combos)} komb.${probTxt ? ` · ${probTxt}` : ""}`)
@@ -2829,7 +2829,7 @@ function renderSingleBuilder(wallet) {
   const rightCard = el("div", "card coupon", ...rightBody);
   return [
     el("div", "split-workspace", leftCard, rightCard),
-    el("div", "builder-sticky-bar has-mobile-nav",
+    el("div", "builder-sticky-bar",
       el("div", "builder-sticky-meta",
         stickyStakeEl,
         el("span", "", `${r.city} ${r.no}. koşu · ${builder.singleSelected.length} at seçili`)

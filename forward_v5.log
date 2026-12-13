@@ -2389,3 +2389,9 @@
 [virtual_bayi] live-results: 1 yeni sonuç/altılı yazıldı
 [virtual_bayi] settle: 12 bahis sonuçlandı, 3 boş (oynanmamış) sayıldı
 [virtual_bayi] place-live: 0 yeni bahis (C_canli_v10)
+[21:55:46] v7_tcjp: 1 koşu için 8 tahmin yazıldı [Adana 22:00 (mtp=8.0m, S=88%, G=100%)]
+[21:55:46] v8_an: 1 koşu için 8 tahmin yazıldı [Adana 22:00 (mtp=8.0m, S=88%, G=100%)]
+[21:55:46] v9_kssb: 1 koşu için 8 tahmin yazıldı [Adana 22:00 (mtp=8.0m, S=88%, G=100%)]
+[21:55:46] v10_hlb: 1 koşu için 8 tahmin yazıldı [Adana 22:00 (mtp=8.0m, S=88%, G=100%)]
+[21:55:46] fund_06: 1 koşu için 8 tahmin yazıldı [Adana 22:00 (mtp=8.0m, S=88%, G=100%)]
+[virtual_bayi] place-live: 8 yeni bahis (C_canli_v10)

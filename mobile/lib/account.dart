@@ -89,6 +89,9 @@ class _AccountPageState extends State<AccountPage> {
         'account-exists-with-different-credential' => 'Bu e-posta başka bir giriş yöntemiyle kayıtlı. Onunla girin.',
         'user-mismatch' => 'Farklı bir hesap seçtiniz. Açık hesapla onaylayın.',
         'canceled' || 'web-context-canceled' => '',
+        // Apple hesabı açık olmayan telefonda 'unknown' + AuthorizationError 1000 gelir.
+        'unknown' when e.message?.contains('AuthorizationError') ?? false =>
+          'Apple ile giriş yapılamadı. iPhone Ayarlar’dan Apple hesabınıza giriş yapın.',
         'too-many-requests' => 'Çok fazla deneme yapıldı. Biraz bekleyin.',
         _ => 'İşlem yapılamadı. Bağlantınızı kontrol edin.',
       };

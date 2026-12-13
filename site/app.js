@@ -151,7 +151,7 @@ let toastTimer = null;
 let pendingDeleteId = null;
 
 const openRaces = new Set();
-const wide = matchMedia("(min-width:900px)");
+const wide = matchMedia("(min-width:820px)");
 let selectedRaceId = null;
 
 const adminFormState = {
@@ -4492,7 +4492,7 @@ function draw() {
             el("div", "soft", `Sıradaki koşu · ${next.post} · ${raceName(next)}`),
             timer(next.post, "count")
           ),
-          ...(wide.matches && racesCity === "all" && racesFilter === "all" ? [] : raceBody(next))
+          ...(wide.matches ? [] : raceBody(next))
         ));
       } else {
         appEl.append(el("div", "banner", "Bugün başlayacak koşu kalmadı."));

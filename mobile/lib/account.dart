@@ -10,6 +10,8 @@ import 'package:url_launcher/url_launcher.dart';
 /// Site (site/app.js) ile aynı değerler.
 const termsVersion = '2026-12-13';
 const _userDomain = '@ganyan.uye';
+/// Elle açılan hesapların gerçek olmayan alan adları; bu adreslere posta ulaşmaz.
+final _noMail = RegExp(r'\.(uye|berhan|aile)$');
 const _site = 'https://ganyan-kupon.web.app';
 /// google-services.json içindeki web istemcisi (client_type 3); Android idToken için ister.
 const _serverClientId = '944390036543-cssd8mp5b4rufcon73jbklm0307u5ins.apps.googleusercontent.com';
@@ -171,8 +173,8 @@ class _AccountPageState extends State<AccountPage> {
       setState(() => _error = 'Önce e-posta adresinizi yazın.');
       return;
     }
-    if (email.endsWith(_userDomain)) {
-      setState(() => _error = 'Kullanıcı adıyla girenlerin şifresini yönetici yeniler.');
+    if (_noMail.hasMatch(email)) {
+      setState(() => _error = 'Bu hesabın e-postası yok; yeni şifreyi yöneticinizden isteyin.');
       return;
     }
     final messenger = ScaffoldMessenger.of(context);
@@ -216,6 +218,23 @@ class _AccountPageState extends State<AccountPage> {
     _profile = null;
     _register = _terms = _push = _mail = false;
   });
+
+  Future<void> _changePassword() async {
+    final input = await showDialog<(String, String)>(context: context, builder: (_) => const _PasswordDialog());
+    if (input == null || !mounted) return;
+    final (current, next) = input;
+    if (current.isEmpty || next.length < 8) {
+      setState(() => _error = 'Mevcut şifrenizi ve en az 8 karakterlik yeni şifreyi girin.');
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context);
+    await _run(() async {
+      final user = _user!;
+      await user.reauthenticateWithCredential(EmailAuthProvider.credential(email: user.email!, password: current));
+      await user.updatePassword(next);
+      messenger.showSnackBar(const SnackBar(content: Text('Şifreniz değiştirildi.')));
+    });
+  }
 
   Future<void> _delete() async {
     final usePassword = _signedInWith('password');
@@ -371,6 +390,8 @@ class _AccountPageState extends State<AccountPage> {
           onChanged: _busy ? null : (v) => _run(() => _saveProfile({key: v})),
         ),
     ],
+    if (_signedInWith('password'))
+      TextButton(onPressed: _busy ? null : _changePassword, child: const Text('Şifremi değiştir')),
     _links(),
     const SizedBox(height: 8),
     FilledButton.tonal(onPressed: _busy ? null : _signOut, child: const Text('Çıkış Yap')),
@@ -414,6 +435,53 @@ class _AccountPageState extends State<AccountPage> {
             ),
         ],
       ),
+    );
+  }
+}
+
+class _PasswordDialog extends StatefulWidget {
+  const _PasswordDialog();
+
+  @override
+  State<_PasswordDialog> createState() => _PasswordDialogState();
+}
+
+class _PasswordDialogState extends State<_PasswordDialog> {
+  final _current = TextEditingController();
+  final _next = TextEditingController();
+
+  @override
+  void dispose() {
+    _current.dispose();
+    _next.dispose();
+    super.dispose();
+  }
+
+  Widget _field(TextEditingController c, String label) => TextField(
+    controller: c,
+    obscureText: true,
+    decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Şifre değiştir'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _field(_current, 'Mevcut şifre'),
+          const SizedBox(height: 12),
+          _field(_next, 'Yeni şifre (en az 8 karakter)'),
+        ],
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Vazgeç')),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, (_current.text, _next.text)),
+          child: const Text('Kaydet'),
+        ),
+      ],
     );
   }
 }

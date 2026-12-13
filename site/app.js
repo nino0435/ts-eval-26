@@ -1,14 +1,17 @@
 import { deleteApp, initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import {
+  EmailAuthProvider,
   GoogleAuthProvider,
   OAuthProvider,
   createUserWithEmailAndPassword,
   getAuth,
   onAuthStateChanged,
+  reauthenticateWithCredential,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
+  updatePassword,
 } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 import {
   addDoc,
@@ -130,6 +133,8 @@ function resetAdminKarne() {
   adminKarne.expandedUid = null;
 }
 const DEFAULT_USER_DOMAIN = "@ganyan.uye";
+// Elle açılan hesapların gerçek olmayan alan adları; bu adreslere posta ulaşmaz.
+const NO_MAIL = /\.(uye|berhan|aile)$/;
 function toAuthEmail(raw) {
   const s = String(raw || "").trim().toLowerCase();
   if (!s) return "";
@@ -630,6 +635,12 @@ const unlockCloseX = document.getElementById("unlock-close-x");
 const paywallDialog = document.getElementById("paywall-dialog");
 const paywallCloseX = document.getElementById("paywall-close-x");
 const paywallOkBtn = document.getElementById("paywall-ok");
+const passwordDialog = document.getElementById("password-dialog");
+const passwordForm = document.getElementById("password-form");
+const passwordCurrent = document.getElementById("password-current");
+const passwordNew = document.getElementById("password-new");
+const passwordSubmit = document.getElementById("password-submit");
+const passwordError = document.getElementById("password-error");
 
 // Pencere girişle açılır; üyelik formu alttaki düğmeyle gelir.
 function showSignup(on) {
@@ -703,8 +714,8 @@ forgotBtn.addEventListener("click", async () => {
     emailInput.focus();
     return;
   }
-  if (email.endsWith(DEFAULT_USER_DOMAIN)) {
-    loginError.textContent = "Kullanıcı adıyla girenlerin şifresini yönetici yeniler.";
+  if (NO_MAIL.test(email)) {
+    loginError.textContent = "Bu hesabın e-postası yok; yeni şifreyi yöneticinizden isteyin.";
     return;
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -733,7 +744,7 @@ if (!("closedBy" in HTMLDialogElement.prototype)) {
     const r = dlg.getBoundingClientRect();
     return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
   };
-  for (const dlg of [profileDialog, walletDialog, authDialog, unlockDialog, paywallDialog].filter(Boolean)) {
+  for (const dlg of [profileDialog, walletDialog, authDialog, unlockDialog, paywallDialog, passwordDialog].filter(Boolean)) {
     let pressedOutside = false;
     dlg.addEventListener("pointerdown", (e) => { pressedOutside = outside(e, dlg); });
     dlg.addEventListener("pointerup", (e) => {
@@ -741,6 +752,8 @@ if (!("closedBy" in HTMLDialogElement.prototype)) {
     });
   }
 }
+document.getElementById("password-close-x").addEventListener("click", () => passwordDialog.close("close"));
+passwordForm.addEventListener("submit", savePassword);
 walletCloseX.addEventListener("click", () => walletDialog.close("close"));
 authCloseX?.addEventListener("click", () => authDialog?.close("close"));
 unlockCloseX?.addEventListener("click", () => unlockDialog?.close("close"));
@@ -943,6 +956,59 @@ async function deleteAccount() {
   }
 }
 
+// member verilirse yönetici o üyeye şifre belirler; verilmezse kişi kendi şifresini değiştirir.
+let passwordTarget = null;
+function openPasswordDialog(member = null) {
+  passwordTarget = member;
+  passwordForm.reset();
+  passwordError.textContent = "";
+  document.getElementById("password-title").textContent = member ? "Yeni şifre ver" : "Şifre değiştir";
+  document.getElementById("password-who").textContent = member
+    ? `${member.name || displayUsername(member.email)} için yeni şifre. Kendisine siz iletin.`
+    : "";
+  document.getElementById("password-current-field").hidden = Boolean(member);
+  passwordNew.type = member ? "text" : "password"; // yönetici verdiği şifreyi görüp iletebilsin
+  passwordDialog.showModal();
+}
+
+async function savePassword(e) {
+  e.preventDefault();
+  passwordError.textContent = "";
+  const next = passwordNew.value;
+  if (!passwordTarget && !passwordCurrent.value) {
+    passwordError.textContent = "Mevcut şifrenizi girin.";
+    return;
+  }
+  if (next.length < 8) {
+    passwordError.textContent = "Yeni şifre en az 8 karakter olmalı.";
+    return;
+  }
+  passwordSubmit.disabled = true;
+  try {
+    let done = "Şifreniz değiştirildi.";
+    if (passwordTarget) {
+      await httpsCallable(functions, "setMemberPassword")({ uid: passwordTarget.uid, password: next });
+      done = `${passwordTarget.name || displayUsername(passwordTarget.email)} için yeni şifre kaydedildi.`;
+    } else {
+      await reauthenticateWithCredential(currentUser, EmailAuthProvider.credential(currentUser.email, passwordCurrent.value));
+      await updatePassword(currentUser, next);
+      profileDialog.close("close");
+    }
+    passwordDialog.close("saved");
+    showToast(done);
+    draw();
+  } catch (err) {
+    const code = err?.code || "";
+    passwordError.textContent =
+      code === "auth/invalid-credential" || code === "auth/wrong-password" ? "Mevcut şifre hatalı."
+      : code === "auth/too-many-requests" ? "Çok fazla deneme yapıldı. Biraz bekleyip tekrar deneyin."
+      : code.startsWith("functions/") && code !== "functions/internal" ? err.message
+      : "Şifre kaydedilemedi. Bağlantınızı kontrol edip tekrar deneyin.";
+  } finally {
+    passwordSubmit.disabled = false;
+  }
+}
+
 function accountSection() {
   const toggle = (key, label) => {
     const box = el("input");
@@ -958,8 +1024,12 @@ function accountSection() {
     link.target = "_blank";
     links.append(link, " ");
   }
-  if (isLegacyMember) return el("div", "profile-list", links);
+  const changePassword = currentUser.providerData.some((p) => p.providerId === "password")
+    ? btn("Şifremi değiştir", "btn sm", () => openPasswordDialog())
+    : null;
+  if (isLegacyMember) return el("div", "profile-list", changePassword, links);
   return el("div", "profile-list",
+    changePassword,
     toggle("pref_push", "Bildirim almak istiyorum (mobil uygulama)"),
     toggle("pref_email", "E-posta ile haber almak istiyorum"),
     links,
@@ -4110,6 +4180,7 @@ function renderAdminTab() {
             ),
             el("div", "row",
               btn("Kasa / Limit", "btn sm", () => openWalletModal(m)),
+              isSelf ? null : btn("Şifre ver", "btn sm", () => openPasswordDialog(m)),
               isSelf ? el("span", "badge", "Siz") : btn(
                 adminFormState.togglingUid === m.uid ? "…" : (m.active ? "Pasif Yap" : "Etkinleştir"),
                 m.active ? "btn sm danger" : "btn sm",

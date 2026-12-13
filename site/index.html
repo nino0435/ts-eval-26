@@ -973,6 +973,28 @@ div.r-row .r-meta{white-space:normal}   /* telefonda takı ve galop kesilmesin *
   </div>
 </dialog>
 
+<dialog id="password-dialog" closedby="any" aria-labelledby="password-title">
+  <div class="dialog-head">
+    <h1 id="password-title">Şifre değiştir</h1>
+    <button type="button" id="password-close-x" class="icon-btn" style="width:36px;height:36px" aria-label="Kapat">
+      <svg class="ico-sm" width="17" height="17" aria-hidden="true"><use href="#ico-close"/></svg>
+    </button>
+  </div>
+  <p id="password-who" class="soft" style="margin:0 0 12px"></p>
+  <form id="password-form" method="post" novalidate>
+    <div class="field" id="password-current-field">
+      <label for="password-current">Mevcut şifre</label>
+      <input class="input" type="password" id="password-current" autocomplete="current-password">
+    </div>
+    <div class="field">
+      <label for="password-new">Yeni şifre (en az 8 karakter)</label>
+      <input class="input" type="password" id="password-new" autocomplete="new-password" minlength="8" maxlength="128">
+    </div>
+    <button type="submit" id="password-submit" class="btn primary" style="width:100%;min-height:46px">Kaydet</button>
+    <div id="password-error" class="form-error" role="status" aria-live="polite"></div>
+  </form>
+</dialog>
+
 <dialog id="auth-dialog" closedby="any" aria-labelledby="auth-title">
   <div class="dialog-head">
     <h1 id="auth-title">KENTER Hesabı</h1>

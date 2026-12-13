@@ -182,6 +182,37 @@ export const deleteMyAccount = onCall(
 );
 
 /**
+ * Yönetici, elle açılan üyeliklere (members) yeni şifre belirler: bu hesapların çoğunda gerçek e-posta yok.
+ * Kendi kaydolan üyeler kapsam dışı; onlar e-postayla yeniler.
+ */
+export const setMemberPassword = onCall(
+  { region: REGION, maxInstances: MAX_INSTANCES },
+  async (request) => {
+    const uid = request.auth?.uid;
+    if (!uid) {
+      throw new HttpsError("unauthenticated", "Giriş yapmanız gerekiyor.");
+    }
+    const me = (await db.doc(`members/${uid}`).get()).data();
+    if (me?.active !== true || me.role !== "admin") {
+      throw new HttpsError("permission-denied", "Bu işlem yalnız yöneticiye açık.");
+    }
+    const target = String(request.data?.uid || "");
+    const password = String(request.data?.password || "");
+    if (!/^[^/]{1,128}$/.test(target) || target === uid) {
+      throw new HttpsError("invalid-argument", "Kendi şifrenizi profilinizden değiştirin.");
+    }
+    if (password.length < 8 || password.length > 128) {
+      throw new HttpsError("invalid-argument", "Şifre en az 8 karakter olmalı.");
+    }
+    if (!(await db.doc(`members/${target}`).get()).exists) {
+      throw new HttpsError("permission-denied", "Yalnız yöneticinin açtığı üyeliklere şifre verilebilir.");
+    }
+    await auth.updateUser(target, { password });
+    return { ok: true };
+  }
+);
+
+/**
  * 3. RevenueCat Abonelik Senkron Webhook'u -> Firestore + Auth Custom Claim
  */
 export const revenuecatWebhook = onRequest(

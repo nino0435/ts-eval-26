@@ -7,6 +7,8 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import 'admin.dart';
+
 /// Site (site/app.js) ile aynı değerler.
 const termsVersion = '2026-12-13';
 const _userDomain = '@ganyan.uye';
@@ -53,6 +55,7 @@ class _AccountPageState extends State<AccountPage> {
   bool _mail = false;
   bool _busy = true;
   bool _isMember = false; // yöneticinin açtığı üyelik: onay sorulmaz, silinmez
+  bool _isAdmin = false;
   Map<String, dynamic>? _profile;
   bool _loaded = false; // okunamadan onay sorulmaz
   String _error = '';
@@ -112,6 +115,7 @@ class _AccountPageState extends State<AccountPage> {
     if (_user == null) return;
     final member = await FirebaseFirestore.instance.doc('members/${_user!.uid}').get();
     _isMember = member.exists;
+    _isAdmin = member.data()?['role'] == 'admin' && member.data()?['active'] == true;
     _profile = _isMember ? null : (await _profileRef.get()).data();
     _loaded = true;
   }
@@ -213,7 +217,7 @@ class _AccountPageState extends State<AccountPage> {
 
   Future<void> _signOut() => _run(() async {
     await FirebaseAuth.instance.signOut();
-    _isMember = false;
+    _isMember = _isAdmin = false;
     _loaded = false;
     _profile = null;
     _register = _terms = _push = _mail = false;
@@ -390,6 +394,13 @@ class _AccountPageState extends State<AccountPage> {
           onChanged: _busy ? null : (v) => _run(() => _saveProfile({key: v})),
         ),
     ],
+    if (_isAdmin)
+      FilledButton(
+        onPressed: _busy
+            ? null
+            : () => Navigator.push(context, MaterialPageRoute<void>(builder: (_) => const AdminScreen())),
+        child: const Text('Yönetim paneli'),
+      ),
     if (_signedInWith('password'))
       TextButton(onPressed: _busy ? null : _changePassword, child: const Text('Şifremi değiştir')),
     _links(),

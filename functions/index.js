@@ -181,6 +181,27 @@ export const deleteMyAccount = onCall(
   }
 );
 
+async function requireAdmin(request) {
+  const uid = request.auth?.uid;
+  if (!uid) {
+    throw new HttpsError("unauthenticated", "Giriş yapmanız gerekiyor.");
+  }
+  const me = (await db.doc(`members/${uid}`).get()).data();
+  if (me?.active !== true || me.role !== "admin") {
+    throw new HttpsError("permission-denied", "Bu işlem yalnız yöneticiye açık.");
+  }
+  return uid;
+}
+
+/** Yöneticinin işlem yaptığı başka bir hesabın kimliği. */
+function otherUid(request, me) {
+  const target = String(request.data?.uid || "");
+  if (!/^[^/]{1,128}$/.test(target) || target === me) {
+    throw new HttpsError("invalid-argument", "Bu işlem kendi hesabınıza uygulanamaz.");
+  }
+  return target;
+}
+
 /**
  * Yönetici, elle açılan üyeliklere (members) yeni şifre belirler: bu hesapların çoğunda gerçek e-posta yok.
  * Kendi kaydolan üyeler kapsam dışı; onlar e-postayla yeniler.
@@ -188,19 +209,8 @@ export const deleteMyAccount = onCall(
 export const setMemberPassword = onCall(
   { region: REGION, maxInstances: MAX_INSTANCES },
   async (request) => {
-    const uid = request.auth?.uid;
-    if (!uid) {
-      throw new HttpsError("unauthenticated", "Giriş yapmanız gerekiyor.");
-    }
-    const me = (await db.doc(`members/${uid}`).get()).data();
-    if (me?.active !== true || me.role !== "admin") {
-      throw new HttpsError("permission-denied", "Bu işlem yalnız yöneticiye açık.");
-    }
-    const target = String(request.data?.uid || "");
+    const target = otherUid(request, await requireAdmin(request));
     const password = String(request.data?.password || "");
-    if (!/^[^/]{1,128}$/.test(target) || target === uid) {
-      throw new HttpsError("invalid-argument", "Kendi şifrenizi profilinizden değiştirin.");
-    }
     if (password.length < 8 || password.length > 128) {
       throw new HttpsError("invalid-argument", "Şifre en az 8 karakter olmalı.");
     }
@@ -208,6 +218,66 @@ export const setMemberPassword = onCall(
       throw new HttpsError("permission-denied", "Yalnız yöneticinin açtığı üyeliklere şifre verilebilir.");
     }
     await auth.updateUser(target, { password });
+    return { ok: true };
+  }
+);
+
+/** Yönetim paneli: kendi kaydolanlar dahil bütün giriş hesapları. */
+export const listAccounts = onCall(
+  { region: REGION, maxInstances: MAX_INSTANCES },
+  async (request) => {
+    await requireAdmin(request);
+    const accounts = [];
+    let pageToken;
+    do {
+      const page = await auth.listUsers(1000, pageToken);
+      for (const u of page.users) {
+        accounts.push({
+          uid: u.uid,
+          email: u.email || "",
+          name: u.displayName || "",
+          providers: u.providerData.map((p) => p.providerId),
+          disabled: u.disabled,
+          created: u.metadata.creationTime || "",
+        });
+      }
+      pageToken = page.pageToken;
+    } while (pageToken);
+    accounts.sort((a, b) => Date.parse(b.created) - Date.parse(a.created));
+    return { accounts };
+  }
+);
+
+/** Kendi kaydolan hesabı pasifleştirir/açar. Elle açılanlarda members.active kullanılır. */
+export const setAccountDisabled = onCall(
+  { region: REGION, maxInstances: MAX_INSTANCES },
+  async (request) => {
+    const target = otherUid(request, await requireAdmin(request));
+    const disabled = request.data?.disabled === true;
+    await auth.updateUser(target, { disabled });
+    if (disabled) await auth.revokeRefreshTokens(target);
+    return { ok: true };
+  }
+);
+
+/** Hesabı bütün verisiyle kalıcı olarak siler; yanlışlığa karşı hesap adının yazılması istenir. */
+export const adminDeleteAccount = onCall(
+  { region: REGION, maxInstances: MAX_INSTANCES },
+  async (request) => {
+    const target = otherUid(request, await requireAdmin(request));
+    const user = await auth.getUser(target).catch(() => null);
+    if (!user) {
+      throw new HttpsError("not-found", "Hesap bulunamadı. Listeyi yenileyin.");
+    }
+    const word = (user.email || target).split("@")[0].toLowerCase();
+    if (String(request.data?.confirm || "").trim().toLowerCase() !== word) {
+      throw new HttpsError("failed-precondition", "Onay için yazdığınız ad eşleşmiyor.");
+    }
+    await db.recursiveDelete(db.doc(`users/${target}`));
+    await db.doc(`user_profiles/${target}`).delete();
+    await db.doc(`entitlements/${target}`).delete();
+    await db.doc(`members/${target}`).delete();
+    await auth.deleteUser(target);
     return { ok: true };
   }
 );

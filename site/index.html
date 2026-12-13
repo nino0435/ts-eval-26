@@ -793,6 +793,14 @@ button.r-row[aria-pressed=true] .r-check{
 
 /* Member row with mini initials avatar */
 .member-row{display:flex;align-items:center;gap:11px;min-width:0}
+.acc{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:10px 0;border-top:1px solid var(--line)}
+.acc .member-row{flex:1 1 240px}
+.acc .member-row > div:last-child{min-width:0;overflow-wrap:anywhere}
+.acc-actions{display:flex;flex-wrap:wrap;gap:6px}
+.acc-search{margin-bottom:8px}
+@media (max-width:599px){.acc-actions{width:100%}.acc-actions .btn{flex:1 1 40%;min-height:40px}}
+@media (max-width:899px){.admin-split > :last-child{order:-1}.admin-split > .sticky-col{position:static}}
+.share-text{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:.86rem;border:1px solid var(--line);border-radius:10px;padding:10px;margin:0 0 10px;user-select:all}
 .mini-avatar{
   width:38px;height:38px;border-radius:50%;flex:none;
   background:var(--accent-soft);color:var(--accent);
@@ -992,6 +1000,31 @@ div.r-row .r-meta{white-space:normal}   /* telefonda takı ve galop kesilmesin *
     </div>
     <button type="submit" id="password-submit" class="btn primary" style="width:100%;min-height:46px">Kaydet</button>
     <div id="password-error" class="form-error" role="status" aria-live="polite"></div>
+  </form>
+  <div id="password-share" hidden>
+    <pre id="password-message" class="share-text"></pre>
+    <div class="row">
+      <a id="password-whatsapp" class="btn primary" target="_blank" rel="noopener">WhatsApp ile gönder</a>
+      <button type="button" id="password-copy" class="btn">Kopyala</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="delete-dialog" closedby="any" aria-labelledby="delete-title">
+  <div class="dialog-head">
+    <h1 id="delete-title">Hesabı sil</h1>
+    <button type="button" id="delete-close-x" class="icon-btn" style="width:36px;height:36px" aria-label="Kapat">
+      <svg class="ico-sm" width="17" height="17" aria-hidden="true"><use href="#ico-close"/></svg>
+    </button>
+  </div>
+  <p id="delete-who" style="margin:0 0 12px;overflow-wrap:anywhere"></p>
+  <form id="delete-form" method="post" novalidate>
+    <div class="field">
+      <label for="delete-confirm" id="delete-label"></label>
+      <input class="input" type="text" id="delete-confirm" autocomplete="off" autocapitalize="none" spellcheck="false">
+    </div>
+    <button type="submit" id="delete-submit" class="btn danger" style="width:100%;min-height:46px">Kalıcı olarak sil</button>
+    <div id="delete-error" class="form-error" role="status" aria-live="polite"></div>
   </form>
 </dialog>
 

@@ -641,6 +641,13 @@ const passwordCurrent = document.getElementById("password-current");
 const passwordNew = document.getElementById("password-new");
 const passwordSubmit = document.getElementById("password-submit");
 const passwordError = document.getElementById("password-error");
+const passwordShare = document.getElementById("password-share");
+const passwordMessage = document.getElementById("password-message");
+const deleteDialog = document.getElementById("delete-dialog");
+const deleteForm = document.getElementById("delete-form");
+const deleteConfirm = document.getElementById("delete-confirm");
+const deleteSubmit = document.getElementById("delete-submit");
+const deleteFormError = document.getElementById("delete-error");
 
 // Pencere girişle açılır; üyelik formu alttaki düğmeyle gelir.
 function showSignup(on) {
@@ -744,7 +751,7 @@ if (!("closedBy" in HTMLDialogElement.prototype)) {
     const r = dlg.getBoundingClientRect();
     return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
   };
-  for (const dlg of [profileDialog, walletDialog, authDialog, unlockDialog, paywallDialog, passwordDialog].filter(Boolean)) {
+  for (const dlg of [profileDialog, walletDialog, authDialog, unlockDialog, paywallDialog, passwordDialog, deleteDialog].filter(Boolean)) {
     let pressedOutside = false;
     dlg.addEventListener("pointerdown", (e) => { pressedOutside = outside(e, dlg); });
     dlg.addEventListener("pointerup", (e) => {
@@ -754,6 +761,16 @@ if (!("closedBy" in HTMLDialogElement.prototype)) {
 }
 document.getElementById("password-close-x").addEventListener("click", () => passwordDialog.close("close"));
 passwordForm.addEventListener("submit", savePassword);
+document.getElementById("password-copy").addEventListener("click", async (e) => {
+  try {
+    await navigator.clipboard.writeText(passwordMessage.textContent);
+    e.target.textContent = "Kopyalandı ✓";
+  } catch {
+    e.target.textContent = "Kopyalanamadı; metni seçip kopyalayın";
+  }
+});
+document.getElementById("delete-close-x").addEventListener("click", () => deleteDialog.close("close"));
+deleteForm.addEventListener("submit", deleteAccountByAdmin);
 walletCloseX.addEventListener("click", () => walletDialog.close("close"));
 authCloseX?.addEventListener("click", () => authDialog?.close("close"));
 unlockCloseX?.addEventListener("click", () => unlockDialog?.close("close"));
@@ -968,6 +985,9 @@ function openPasswordDialog(member = null) {
     : "";
   document.getElementById("password-current-field").hidden = Boolean(member);
   passwordNew.type = member ? "text" : "password"; // yönetici verdiği şifreyi görüp iletebilsin
+  passwordForm.hidden = false;
+  passwordShare.hidden = true;
+  document.getElementById("password-copy").textContent = "Kopyala";
   passwordDialog.showModal();
 }
 
@@ -985,18 +1005,24 @@ async function savePassword(e) {
   }
   passwordSubmit.disabled = true;
   try {
-    let done = "Şifreniz değiştirildi.";
     if (passwordTarget) {
       await httpsCallable(functions, "setMemberPassword")({ uid: passwordTarget.uid, password: next });
-      done = `${passwordTarget.name || displayUsername(passwordTarget.email)} için yeni şifre kaydedildi.`;
+      // Sistem bir şey göndermez; yönetici hazır metni kendisi iletir.
+      const message = `KENTER giriş bilgileriniz\nAdres: ${displayUsername(passwordTarget.email)}\nŞifre: ${next}\n` +
+        `Giriş: ${location.origin}\nGirdikten sonra profilinizden şifrenizi değiştirin.`;
+      passwordMessage.textContent = message;
+      document.getElementById("password-whatsapp").href = `https://wa.me/?text=${encodeURIComponent(message)}`;
+      document.getElementById("password-who").textContent = "Yeni şifre kaydedildi. Kişiye siz iletin:";
+      passwordForm.hidden = true;
+      passwordShare.hidden = false;
     } else {
       await reauthenticateWithCredential(currentUser, EmailAuthProvider.credential(currentUser.email, passwordCurrent.value));
       await updatePassword(currentUser, next);
       profileDialog.close("close");
+      passwordDialog.close("saved");
+      showToast("Şifreniz değiştirildi.");
+      draw();
     }
-    passwordDialog.close("saved");
-    showToast(done);
-    draw();
   } catch (err) {
     const code = err?.code || "";
     passwordError.textContent =
@@ -1006,6 +1032,42 @@ async function savePassword(e) {
       : "Şifre kaydedilemedi. Bağlantınızı kontrol edip tekrar deneyin.";
   } finally {
     passwordSubmit.disabled = false;
+  }
+}
+
+let deleteTarget = null;
+const confirmWord = (a) => (a.email || a.uid).split("@")[0].toLowerCase();
+
+function openDeleteDialog(a) {
+  deleteTarget = a;
+  deleteForm.reset();
+  deleteFormError.textContent = "";
+  document.getElementById("delete-who").textContent =
+    `${accountName(a)} (${displayUsername(a.email) || "e-posta yok"}) hesabı, kuponları ve kasasıyla birlikte kalıcı olarak silinir. Geri alınamaz.`;
+  document.getElementById("delete-label").textContent = `Onaylamak için “${confirmWord(a)}” yazın`;
+  deleteDialog.showModal();
+}
+
+async function deleteAccountByAdmin(e) {
+  e.preventDefault();
+  deleteFormError.textContent = "";
+  if (deleteConfirm.value.trim().toLowerCase() !== confirmWord(deleteTarget)) {
+    deleteFormError.textContent = "Yazdığınız ad eşleşmiyor.";
+    return;
+  }
+  deleteSubmit.disabled = true;
+  try {
+    await httpsCallable(functions, "adminDeleteAccount")({ uid: deleteTarget.uid, confirm: deleteConfirm.value });
+    deleteDialog.close("deleted");
+    showToast(`${accountName(deleteTarget)} silindi.`);
+    accounts = accounts.filter((a) => a.uid !== deleteTarget.uid);
+    draw();
+  } catch (err) {
+    deleteFormError.textContent = err?.code?.startsWith("functions/") && err.code !== "functions/internal"
+      ? err.message
+      : "Silinemedi. Bağlantınızı kontrol edip tekrar deneyin.";
+  } finally {
+    deleteSubmit.disabled = false;
   }
 }
 
@@ -1436,6 +1498,7 @@ function subscribeMembers() {
     q,
     (snap) => {
       membersList = snap.docs.map((d) => ({ uid: d.id, ...d.data() }));
+      if (accounts && membersList.some((m) => !accounts.some((a) => a.uid === m.uid))) loadAccounts();
       const viewingGlobal = (tab === "admin" && adminView === "karne") || (tab === "karne" && karneView === "global");
       if (viewingGlobal && !adminKarne.loaded && !adminKarne.loading && membersList.length) {
         loadGlobalKarne();
@@ -1469,6 +1532,8 @@ function stopSession() {
   savedCoupons = [];
   userLedger = [];
   membersList = [];
+  accounts = null;
+  accountsError = "";
   resetAdminKarne();
   dayResults = {};
   drawnKey = "";
@@ -3990,6 +4055,116 @@ function renderAdminGlobalKarne() {
   return out;
 }
 
+// ---------------------------------------------------------------- tüm hesaplar (yalnız admin)
+let accounts = null;
+let accountsLoading = false;
+let accountsError = "";
+let accountQuery = "";
+let accountFilter = "all";
+const ACCOUNT_KINDS = [["all", "Tümü"], ["manual", "Elle açılan"], ["email", "E-posta"], ["google", "Google"], ["apple", "Apple"]];
+
+async function loadAccounts() {
+  if (accountsLoading) return;
+  accountsLoading = true;
+  try {
+    accounts = (await httpsCallable(functions, "listAccounts")()).data.accounts;
+    accountsError = "";
+  } catch {
+    accountsError = "Hesap listesi alınamadı.";
+  } finally {
+    accountsLoading = false;
+    if (tab === "admin") draw();
+  }
+}
+
+const accountName = (a) => a.member?.name || a.name || displayUsername(a.email) || a.uid;
+
+function accountRow(a) {
+  const m = a.member;
+  const isSelf = currentUser && a.uid === currentUser.uid;
+  const active = m ? m.active : !a.disabled;
+  const created = Date.parse(a.created);
+  const info = [displayUsername(a.email) || "(e-posta yok)", created ? new Date(created).toLocaleDateString("tr-TR") : null];
+  const kasa = m
+    ? `${m.wallet_unlimited ? "Kasa: Sınırsız" : `Verilen kasa: ${whole.format(Number(m.wallet_granted_tl ?? 0))} TL`}${formatLimitSummary(m.limits) !== "Limitsiz" ? ` · Limit: ${formatLimitSummary(m.limits)}` : ""}`
+    : null;
+  return el("div", "acc",
+    el("div", "member-row",
+      el("div", "mini-avatar", initialsOf(accountName(a), a.email)),
+      el("div", "",
+        el("div", "row",
+          el("b", "", accountName(a)),
+          el("span", m?.role === "admin" ? "badge accent" : "badge",
+            m?.role === "admin" ? "Yönetici" : ACCOUNT_KINDS.find(([k]) => k === a.kind)[1]),
+          el("span", active ? "res win" : "res lose", active ? "Aktif" : "Pasif")
+        ),
+        el("div", "who", info.filter(Boolean).join(" · ")),
+        kasa ? el("div", "who", kasa) : null
+      )
+    ),
+    el("div", "acc-actions",
+      m ? btn("Kasa / Limit", "btn sm", () => openWalletModal(m)) : null,
+      isSelf ? el("span", "badge", "Siz") : null,
+      m && !isSelf ? btn("Şifre ver", "btn sm", () => openPasswordDialog(m)) : null,
+      isSelf ? null : btn(active ? "Pasif yap" : "Etkinleştir", "btn sm",
+        () => (m ? toggleMemberActive(m) : toggleAccountDisabled(a))),
+      isSelf ? null : btn("Sil", "btn sm danger", () => openDeleteDialog(a))
+    )
+  );
+}
+
+async function toggleAccountDisabled(a) {
+  try {
+    await httpsCallable(functions, "setAccountDisabled")({ uid: a.uid, disabled: !a.disabled });
+    showToast(`${accountName(a)} ${a.disabled ? "etkinleştirildi" : "pasif yapıldı"} ✓`);
+    await loadAccounts();
+  } catch {
+    showToast("Hesap durumu güncellenemedi.");
+    draw();
+  }
+}
+
+function renderAccountsCard() {
+  if (accounts === null && !accountsLoading && !accountsError) loadAccounts();
+  const members = new Map(membersList.map((m) => [m.uid, m]));
+  const all = (accounts || []).map((a) => {
+    const member = members.get(a.uid) || null;
+    const kind = member ? "manual"
+      : a.providers.includes("google.com") ? "google"
+      : a.providers.includes("apple.com") ? "apple" : "email";
+    return { ...a, member, kind };
+  });
+  const count = (k) => (k === "all" ? all.length : all.filter((a) => a.kind === k).length);
+
+  // Arama yazılırken yalnız liste yenilenir; tüm ekranı çizmek imleci kaybettirir.
+  const list = el("div", "");
+  const fill = () => {
+    const q = accountQuery.trim().toLocaleLowerCase("tr");
+    const rows = all.filter((a) => (accountFilter === "all" || a.kind === accountFilter) &&
+      (!q || `${accountName(a)} ${a.email}`.toLocaleLowerCase("tr").includes(q)));
+    list.replaceChildren(...(rows.length ? rows.map(accountRow)
+      : [el("div", "soft", accountsLoading || accounts === null ? "Yükleniyor…" : "Eşleşen hesap yok.")]));
+  };
+  const search = el("input", "input acc-search");
+  search.type = "search";
+  search.placeholder = "Ad ya da e-posta ara";
+  search.setAttribute("aria-label", "Hesap ara");
+  search.value = accountQuery;
+  search.addEventListener("input", () => { accountQuery = search.value; fill(); });
+  fill();
+
+  return el("div", "card coupon",
+    el("h2", "", `Hesaplar (${all.length})`),
+    accountsError
+      ? el("div", "limit-alert", accountsError, btn("Tekrar dene", "btn sm", () => { accountsError = ""; draw(); }))
+      : null,
+    search,
+    el("div", "pill-row", ...ACCOUNT_KINDS.map(([k, label]) =>
+      btn(`${label} (${count(k)})`, "pill", () => { accountFilter = k; draw(); }, { "aria-pressed": accountFilter === k }))),
+    list
+  );
+}
+
 function renderAdminTab() {
   const parts = [];
   const tEl = renderToast();
@@ -3997,7 +4172,7 @@ function renderAdminTab() {
 
   parts.push(
     el("div", "seg-switch",
-      btn(`Üye Yönetimi (${membersList.length})`, "", () => { adminView = "members"; draw(); }, { "aria-pressed": adminView === "members" }),
+      btn("Hesap Yönetimi", "", () => { adminView = "members"; draw(); }, { "aria-pressed": adminView === "members" }),
       btn("Global Karne", "", () => {
         adminView = "karne";
         if (!adminKarne.loaded && !adminKarne.loading) loadGlobalKarne();
@@ -4153,48 +4328,7 @@ function renderAdminTab() {
     form
   );
 
-  const listCard = el("div", "card coupon", el("h2", "", `Kayıtlı Üyeler (${membersList.length})`));
-  if (!membersList.length) {
-    listCard.append(el("div", "soft", "Henüz üye listesi yüklenmedi."));
-  } else {
-    for (const m of membersList) {
-      const isSelf = currentUser && m.uid === currentUser.uid;
-      const kasaTxt = m.wallet_unlimited
-        ? "Kasa: Sınırsız"
-        : `Verilen kasa: ${whole.format(Number(m.wallet_granted_tl ?? 0))} TL`;
-      const limTxt = formatLimitSummary(m.limits);
-      listCard.append(
-        el("div", "bet",
-          el("div", "top",
-            el("div", "member-row",
-              el("div", "mini-avatar", initialsOf(m.name, m.email)),
-              el("div", "",
-                el("div", "row",
-                  el("b", "", m.name || displayUsername(m.email)),
-                  el("span", m.role === "admin" ? "badge accent" : "badge", m.role === "admin" ? "Yönetici" : "Üye"),
-                  el("span", m.active ? "res win" : "res lose", m.active ? "Aktif" : "Pasif")
-                ),
-                el("div", "who", `${displayUsername(m.email)} · ${formatTrTimestamp(m.createdAt)}`),
-                el("div", "who", `${kasaTxt}${limTxt !== "Limitsiz" ? ` · Limit: ${limTxt}` : ""}`)
-              )
-            ),
-            el("div", "row",
-              btn("Kasa / Limit", "btn sm", () => openWalletModal(m)),
-              isSelf ? null : btn("Şifre ver", "btn sm", () => openPasswordDialog(m)),
-              isSelf ? el("span", "badge", "Siz") : btn(
-                adminFormState.togglingUid === m.uid ? "…" : (m.active ? "Pasif Yap" : "Etkinleştir"),
-                m.active ? "btn sm danger" : "btn sm",
-                () => toggleMemberActive(m),
-                { disabled: adminFormState.togglingUid !== null }
-              )
-            )
-          )
-        )
-      );
-    }
-  }
-
-  parts.push(el("div", "split-workspace", addCard, listCard));
+  parts.push(el("div", "split-workspace admin-split", addCard, renderAccountsCard()));
   return parts;
 }
 

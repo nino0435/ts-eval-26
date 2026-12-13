@@ -3369,7 +3369,7 @@ function renderMyCouponsTab() {
       : ev.status === "win" ? el("div", "outcome res win", `✓ Tuttu · ikramiye ${money.format(ev.payout)} TL (${signed(ev.net)})`)
       : ev.status === "lose" ? el("div", "outcome res lose", `✗ Tutmadı · ${ok}/${c.legs.length} ayak tuttu`)
       : ev.status === "void" ? el("div", "outcome soft", "Sayılmadı / iptal")
-      : c.legs.length && ok === c.legs.length ? el("div", "outcome res win", "✓ Tuttu · ikramiye tutarı elimizde yok, kasaya eklenmedi")
+      : c.legs.length && ok === c.legs.length ? el("div", "outcome res win", "✓ Tuttu · ikramiye henüz açıklanmadı")
       : decided.length ? el("div", "outcome soft", `${ok}/${decided.length} ayak tuttu, ${c.legs.length - decided.length} ayak kaldı`)
       : el("div", "outcome soft", "Sonuç bekleniyor");
 
@@ -4065,7 +4065,7 @@ function renderAdminGlobalKarne() {
           : ev.status === "win" ? el("span", "res win", `✓ ${signed(ev.net)}`)
           : ev.status === "lose" ? el("span", "res lose", `✗ ${signed(ev.net)}`)
           : ev.status === "void" ? el("span", "soft", "İptal")
-          : ev.hits.length && ev.hits.every(Boolean) ? el("span", "res win", "✓ Tuttu · ikramiye tutarı yok")
+          : ev.hits.length && ev.hits.every(Boolean) ? el("span", "res win", "✓ Tuttu · ikramiye bekleniyor")
           : el("span", "soft", "Bekliyor");
         det.append(
           el("div", "ledger-row",

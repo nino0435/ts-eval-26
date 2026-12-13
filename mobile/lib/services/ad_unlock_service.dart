@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
@@ -13,8 +15,6 @@ abstract class AdUnlockService {
 }
 
 class AdMobUnlockService implements AdUnlockService {
-  RewardedAd? _rewardedAd;
-
   // Test ID'leri; canlı yayında AdMob Console'dan alınan gerçek birim ID'leri konur.
   static String get _adUnitId => defaultTargetPlatform == TargetPlatform.iOS
       ? const String.fromEnvironment('ADMOB_REWARDED_IOS', defaultValue: 'ca-app-pub-3940256099942544/1712485313')
@@ -25,33 +25,46 @@ class AdMobUnlockService implements AdUnlockService {
     await MobileAds.instance.initialize();
   }
 
+  /// Reklamı gösterir. Dönen değer: reklam sonuna kadar izlendi mi.
+  /// Kilidin gerçekten açılması sunucudaki AdMob SSV geri çağrısıyla olur (verifyAdUnlock);
+  /// çağıran taraf ayrıca users/{uid}/unlocks/{raceId} belgesini bekler.
   @override
   Future<bool> showRewardedUnlock({
     required String uid,
     required String raceId,
     required String date,
-  }) async {
+  }) {
+    final done = Completer<bool>();
     var earned = false;
-    await RewardedAd.load(
+    RewardedAd.load(
       adUnitId: _adUnitId,
       request: const AdRequest(),
       rewardedAdLoadCallback: RewardedAdLoadCallback(
-        onAdLoaded: (ad) async {
+        onAdLoaded: (ad) {
           ad.setServerSideOptions(
             ServerSideVerificationOptions(customData: '$uid|$raceId|$date'),
           );
-          _rewardedAd = ad;
-          await _rewardedAd!.show(
+          ad.fullScreenContentCallback = FullScreenContentCallback(
+            onAdDismissedFullScreenContent: (ad) {
+              ad.dispose();
+              if (!done.isCompleted) done.complete(earned);
+            },
+            onAdFailedToShowFullScreenContent: (ad, _) {
+              ad.dispose();
+              if (!done.isCompleted) done.complete(false);
+            },
+          );
+          ad.show(
             onUserEarnedReward: (_, _) {
               earned = true;
             },
           );
         },
         onAdFailedToLoad: (_) {
-          _rewardedAd = null;
+          if (!done.isCompleted) done.complete(false);
         },
       ),
     );
-    return earned;
+    return done.future;
   }
 }

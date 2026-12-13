@@ -1,0 +1,70 @@
+name: Ganyan Sonuç Tamamla
+
+# Elle çalıştırılır: son 3 günün (bugün dahil) sonuç belgelerini (days/<tarih>) yazar; "Bekliyor" kalan kuponlar sonuçlanır.
+# Bahis koymaz, durum dalını / yedeği / önbelleği değiştirmez; canlı döngüyle aynı anda çalışabilir.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ganyan-sonuc-tamamla
+
+permissions:
+  contents: read
+
+env:
+  TZ: Europe/Istanbul
+  PYTHONUTF8: "1"
+
+jobs:
+  sonuc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: "pip"
+          cache-dependency-path: "requirements*.txt"
+
+      - name: Bağımlılıkları kur
+        run: |
+          pip install -r requirements.txt
+          sudo apt-get update -qq && sudo apt-get install -y -qq zstd
+
+      - name: Durumu geri yükle (yalnız okuma)
+        run: |
+          git fetch origin actions-state --depth=1
+          git worktree add state origin/actions-state
+
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            data/ganyan.db
+            data/forward_models
+          key: ganyan-v6-state-${{ github.run_id }}
+          restore-keys: |
+            ganyan-v6-state-
+
+      - name: Önbellek boşsa yedekten geri yükle
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -s data/ganyan.db ]; then
+            gh release download v6-state-backup -p ganyan-v6-state.tar.zst --clobber
+            tar --zstd -xf ganyan-v6-state.tar.zst
+          fi
+
+      - name: Sonuçları çek ve yaz
+        env:
+          FIREBASE_FEED_SA_JSON: ${{ secrets.FIREBASE_FEED_SA_JSON }}
+        run: |
+          python scripts/update_daily.py --date "$(date '+%Y-%m-%d')" --db data/ganyan.db
+          for i in 2 1 0; do
+            d="$(date -d "$i day ago" '+%Y-%m-%d')"
+            python scripts/send_whatsapp_links.py --main-db data/ganyan.db --state-db state/forward_v5.db \
+              --date "$d" --day-results "/tmp/DAY_${d}.json"
+            python -c 'import json,sys; j=json.load(open(sys.argv[1])); r=[x for x in j["races"].values() if x["status"]=="result"]; print(j["date"], "koşu:", len(j["races"]), "sonuçlu:", len(r), "kazananı boş:", sum(not x["finish"] for x in r), "altılı:", len(j["altili"]))' "/tmp/DAY_${d}.json"
+            python scripts/push_firestore_feed.py --day-results-json "/tmp/DAY_${d}.json"
+          done

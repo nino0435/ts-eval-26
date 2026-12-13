@@ -32,12 +32,13 @@ class _AccountPageState extends State<AccountPage> {
   bool _busy = true;
   bool _isMember = false; // yöneticinin açtığı üyelik: onay sorulmaz, silinmez
   Map<String, dynamic>? _profile;
+  bool _loaded = false; // okunamadan onay sorulmaz
   String _error = '';
 
   User? get _user => FirebaseAuth.instance.currentUser;
   DocumentReference<Map<String, dynamic>> get _profileRef =>
       FirebaseFirestore.instance.doc('user_profiles/${_user!.uid}');
-  bool get _needsConsent => !_isMember && _profile?['terms_version'] == null;
+  bool get _needsConsent => _loaded && !_isMember && _profile?['terms_version'] == null;
 
   @override
   void initState() {
@@ -82,6 +83,7 @@ class _AccountPageState extends State<AccountPage> {
     final member = await FirebaseFirestore.instance.doc('members/${_user!.uid}').get();
     _isMember = member.exists;
     _profile = _isMember ? null : (await _profileRef.get()).data();
+    _loaded = true;
   }
 
   /// Kural gereği her yazımda temel alanlar bulunur; created_at yalnız ilk yazımda gönderilir.
@@ -137,6 +139,7 @@ class _AccountPageState extends State<AccountPage> {
   Future<void> _signOut() => _run(() async {
     await FirebaseAuth.instance.signOut();
     _isMember = false;
+    _loaded = false;
     _profile = null;
     _register = _terms = _push = _mail = false;
   });
@@ -268,8 +271,24 @@ class _AccountPageState extends State<AccountPage> {
       ),
   ];
 
+  /// Onay ekranından geri dönmek onaysız oturum bırakmasın.
+  Future<void> _leaveWithoutConsent() async {
+    await _signOut();
+    if (mounted) Navigator.pop(context);
+  }
+
   @override
   Widget build(BuildContext context) {
+    return PopScope(
+      canPop: _busy || _user == null || !_needsConsent,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _leaveWithoutConsent();
+      },
+      child: _page(context),
+    );
+  }
+
+  Widget _page(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Hesap')),
       body: ListView(

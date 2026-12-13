@@ -592,6 +592,11 @@ button.r-row[aria-pressed=true] .r-check{
 .r-info{min-width:0;flex:1}
 .r-title{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .r-name{font-weight:650;font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}
+@media (max-width:899px){.coupon .dup-mobile{display:none}}
+.leg-box:has(.leg-sum){padding:3px 0}
+.leg-sum{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:2px 0;background:none;border:0;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.leg-sum .leg-no{flex:none;width:5em;color:var(--soft);font-size:.82rem}
+.leg-sum .leg-picked{flex:1;font-variant-numeric:tabular-nums}
 .r-more{margin-top:3px;min-height:30px;padding:2px 0;background:none;border:0;color:var(--accent);font:inherit;font-size:.78rem;font-weight:600;cursor:pointer}
 .r-detail{flex-basis:100%;border-top:1px solid var(--line);padding-top:6px;font-size:.76rem;line-height:1.7}
 .r-detail-k{font-weight:700;margin-top:4px}
@@ -1080,6 +1085,6 @@ div.r-row .r-meta{white-space:normal}   /* telefonda takı ve galop kesilmesin *
   </form>
 </dialog>
 
-<script type="module" src="app.js?v=20261213-2"></script>
+<script type="module" src="app.js?v=20261213-3"></script>
 </body>
 </html>

@@ -261,6 +261,8 @@ const builder = {
   strategy: "model",      // "model" | "surpriz" | "agf"
   planMode: "single",     // "single" | "multi2" | "multi3" | "tiers"
   sortBy: "no",           // "no" | "model"
+  advOpen: false,         // "Diğer ayarlar" açık mı
+  openLeg: "",            // "kupon:ayak" — aynı anda tek ayağın atları açık
   lockedLegs: {},         // { [legIdx]: { kind: "banko" | "hepsi", horses: number[] } }
   drafts: [],
   savingIdx: null,
@@ -2348,6 +2350,7 @@ function renderBuilderTab() {
     builder.misli = 1;
     builder.unitTl = builder.baseUnitTl;
     builder.lockedLegs = {};
+    builder.openLeg = "";
     recalcDrafts();
     draw();
   });
@@ -2386,15 +2389,44 @@ function renderBuilderTab() {
         .join(" · ")
     : "";
 
-  const advancedOpen = builder.planMode !== "single" || Math.abs(builder.unitTl - (builder.baseUnitTl || 1.25)) > 0.01;
   const advancedDetails = el("details", "sub-details",
-    el("summary", "",
-      el("span", "", "Gelişmiş · Çoklu Mod & Birim"),
-      el("span", "soft", builder.planMode === "single" ? "1 Kupon" : builder.planMode === "tiers" ? "200/300/500" : `${builder.drafts.length} Farklı`)
-    ),
+    el("summary", "", el("span", "", "Diğer ayarlar")),
     el("div", "sub-body",
+      builder.planMode !== "tiers" ? el("div", "field", mkLabel("b-budget", "Özel tutar (TL)"), budgetInput) : null,
       el("div", "field",
-        el("label", "", "Kupon sayısı / mod"),
+        el("label", "", "Misli"),
+        el("div", "pill-row",
+          ...[1, 2, 5, 10].map((m) =>
+            btn(`${m}x`, "pill", () => {
+              builder.misli = m;
+              builder.unitTl = Math.round((builder.baseUnitTl || 1.25) * m * 100) / 100;
+              recalcDrafts();
+              draw();
+            }, { "aria-pressed": builder.misli === m })
+          )
+        )
+      ),
+      (builder.planMode === "single" || builder.planMode === "tiers") ? el("div", "field",
+        el("label", "", "Atlar neye göre seçilsin"),
+        el("div", "pill-row",
+          ...[
+            ["model", "KENTER Modeli"],
+            ["surpriz", "Sürpriz / Değer"],
+            ["agf", "Halk (AGF)"],
+          ].map(([k, lbl]) =>
+            btn(lbl, "pill", () => { builder.strategy = k; recalcDrafts(); draw(); }, { "aria-pressed": builder.strategy === k })
+          )
+        )
+      ) : null,
+      el("div", "field",
+        el("label", "", "At sırası"),
+        el("div", "pill-row",
+          btn("At No", "pill", () => { builder.sortBy = "no"; draw(); }, { "aria-pressed": builder.sortBy === "no" }),
+          btn("Model %", "pill", () => { builder.sortBy = "model"; draw(); }, { "aria-pressed": builder.sortBy === "model" })
+        )
+      ),
+      el("div", "field",
+        el("label", "", "Kupon sayısı"),
         el("div", "pill-row",
           ...[
             ["single", "1 Kupon"],
@@ -2407,47 +2439,22 @@ function renderBuilderTab() {
         ),
         el("div", "hint-line", PLAN_HINTS[builder.planMode] || "")
       ),
-      el("div", "field", mkLabel("b-unit", "Birim bilet (TL)"), unitInput)
+      el("div", "field", mkLabel("b-unit", "Birim bilet (TL)"), unitInput),
+      btn("Yeniden Hesapla", "btn", () => { recalcDrafts(); draw(); })
     )
   );
-  if (advancedOpen) advancedDetails.open = true;
+  advancedDetails.open = builder.advOpen;
+  advancedDetails.addEventListener("toggle", () => { builder.advOpen = advancedDetails.open; });
 
   const settingsCard = el(
     "div",
     "card coupon sticky-col",
-    el("h2", "", "Kupon Ayarları"),
     el("div", "field", mkLabel("b-pool", "Oyun / Hipodrom"), poolSelect),
     builder.planMode !== "tiers" ? el("div", "field",
       el("label", "", builder.planMode === "single" ? "Bütçe (TL)" : "Toplam bütçe (TL)"),
       el("div", "pill-row",
         ...[100, 200, 300, 500, 1000].map((v) =>
-          btn(`${v} TL`, "pill", () => { builder.budgetTl = v; recalcDrafts(); draw(); }, { "aria-pressed": builder.budgetTl === v })
-        )
-      ),
-      el("div", "field", mkLabel("b-budget", "Özel tutar (TL)"), budgetInput)
-    ) : null,
-    el("div", "field",
-      el("label", "", "Misli"),
-      el("div", "pill-row",
-        ...[1, 2, 5, 10].map((m) =>
-          btn(`${m}x`, "pill", () => {
-            builder.misli = m;
-            builder.unitTl = Math.round((builder.baseUnitTl || 1.25) * m * 100) / 100;
-            recalcDrafts();
-            draw();
-          }, { "aria-pressed": builder.misli === m })
-        )
-      )
-    ),
-    (builder.planMode === "single" || builder.planMode === "tiers") ? el("div", "field",
-      el("label", "", "Otomatik strateji"),
-      el("div", "pill-row",
-        ...[
-          ["model", "KENTER Modeli"],
-          ["surpriz", "Sürpriz / Değer"],
-          ["agf", "Halk (AGF)"],
-        ].map(([k, lbl]) =>
-          btn(lbl, "pill", () => { builder.strategy = k; recalcDrafts(); draw(); }, { "aria-pressed": builder.strategy === k })
+          btn(String(v), "pill", () => { builder.budgetTl = v; recalcDrafts(); draw(); }, { "aria-pressed": builder.budgetTl === v })
         )
       )
     ) : null,
@@ -2457,7 +2464,6 @@ function renderBuilderTab() {
       btn("Kilitleri Aç", "mini-pill", () => { builder.lockedLegs = {}; recalcDrafts(); draw(); })
     ) : null,
     el("div", "row",
-      btn("Yeniden Hesapla", "btn", () => { recalcDrafts(); draw(); }),
       builder.drafts.length > 1 ? btn(
         builder.savingIdx === "all" ? "Kaydediliyor…" : `Tümünü Kaydet (${builder.drafts.length})`,
         "btn primary",
@@ -2514,50 +2520,57 @@ function renderBuilderTab() {
           onToggle: () => toggleDraftHorse(dIdx, legIdx, h.n),
         })
       );
-      const countLabel = lk?.kind === "banko" ? "Banko" : lk?.kind === "hepsi" ? `Hepsi (${selSet.size})` : `${selSet.size} at`;
+      const key = `${dIdx}:${legIdx}`;
+      const open = builder.openLeg === key;
+      const picked = [...selSet].sort((x, y) => x - y).join(" · ") || "Seçilmedi";
+      const lockTag = lk?.kind === "banko" ? "Tek" : lk?.kind === "hepsi" ? "Hepsi" : "";
       return el(
         "div",
         "leg-box",
-        el("div", "leg-head",
-          el("div", "row",
-            el("b", "", `${r?.no || pool.start + legIdx}. koşu · ${r?.post || "--:--"}`),
-            el("span", lk ? "badge accent" : "soft", countLabel)
-          ),
+        btn(
+          [
+            el("span", "leg-no", `${r?.no || pool.start + legIdx}. koşu`),
+            el("b", "leg-picked", picked),
+            lockTag ? el("span", "badge accent", lockTag) : null,
+            el("span", "soft", open ? "▴" : "▾"),
+          ],
+          "leg-sum",
+          () => { builder.openLeg = open ? "" : key; draw(); },
+          { "aria-expanded": open }
+        ),
+        open ? el("div", "leg-head",
+          el("span", "soft", `${r?.post || "--:--"} · M: Model, A: Halk`),
           el("div", "leg-actions",
             btn("Tek", "mini-pill", () => toggleLegBanko(dIdx, legIdx), {
               "aria-pressed": lk?.kind === "banko",
               title: "Bu ayağı Banko (Tek) kilitle, kalan bütçeyi diğer ayaklara dağıt",
             }),
-            btn("Hepsi (H)", "mini-pill", () => toggleLegHepsi(legIdx), {
+            btn("Hepsi", "mini-pill", () => toggleLegHepsi(legIdx), {
               "aria-pressed": lk?.kind === "hepsi",
               title: "Bu ayaktaki tüm koşan atları seç ve kilitle",
             })
           )
-        ),
-        el("div", "runner-list cols-2", ...pills)
+        ) : null,
+        open ? el("div", "runner-list cols-2", ...pills) : null
       );
     });
 
     const draftAff = checkCouponAffordability(wallet, draft.cost);
+    const dup = builder.drafts.length === 1 ? " dup-mobile" : "";
     rightCol.append(
       el("div", "card coupon",
-        el("div", "top",
+        el("div", builder.misli > 1 ? "top" : `top${dup}`,
           el("div", "row",
             el("b", "", draft.customLabel || `${pool.city} ${pool.name}`),
             el("span", "badge accent", strategyLabel(draft.isManual ? "manual" : draft.strategy)),
             builder.misli > 1 ? el("span", "badge warn", `${builder.misli}x Misli`) : null
-          ),
-          el("div", "leg-actions",
-            btn("At No", "mini-pill", () => { builder.sortBy = "no"; draw(); }, { "aria-pressed": builder.sortBy === "no" }),
-            btn("Model %", "mini-pill", () => { builder.sortBy = "model"; draw(); }, { "aria-pressed": builder.sortBy === "model" })
           )
         ),
-        el("div", "summary-bar",
+        el("div", `summary-bar${dup}`,
           el("span", "", `${kExpr} = ${whole.format(draft.combos)} komb.`),
           el("b", "", `${money.format(draft.cost)} TL`),
           el("span", "", `Tahmini tutma: ${probTxt}`)
         ),
-        el("div", "hint-line", "M%: model ihtimali · A%: halk (AGF) · ×1.5+ sarı rozet: piyasanın gözden kaçırdığı sürpriz/değer adayı · Tek / Hepsi seçince kalan bütçe otomatik dağıtılır."),
         ...legEls,
         el("div", "draft-footer",
           el("div", "field", el("label", "", "Not / etiket"), noteInput),

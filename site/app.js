@@ -1853,7 +1853,11 @@ function renderRaceBulten(r) {
     )
   );
 
-  return el("div", "bulten-wrap", head, el("div", "runner-list", ...rows));
+  const half = Math.ceil(rows.length / 2);
+  const list = wide.matches
+    ? el("div", "runner-cols", el("div", "runner-list", ...rows.slice(0, half)), el("div", "runner-list", ...rows.slice(half)))
+    : el("div", "runner-list", ...rows);
+  return el("div", "bulten-wrap", head, list);
 }
 
 function effectiveRace(r) {
@@ -1976,37 +1980,35 @@ function raceCard(r, oppMap = null) {
   return d;
 }
 
-// Yeniden çizimde sağ panelin kaydırma yeri korunur; başka öğe seçilince başa döner.
-let paneScroll = null;
-function splitView(items, pane, key) {
-  pane.classList.add("md-pane");
-  pane.dataset.key = key;
-  const keep = paneScroll?.key === String(key) ? paneScroll.top : 0;
-  if (keep) queueMicrotask(() => { pane.scrollTop = keep; });
-  return el("div", "md", el("div", "md-list", ...items), pane);
-}
-
-function listItem(selected, onPick, ...children) {
-  const b = el("button", "card md-item", ...children);
+function pickButton(cls, selected, onPick, ...children) {
+  const b = el("button", `card pick${cls}`, ...children);
   b.type = "button";
   b.setAttribute("aria-pressed", String(selected));
   b.addEventListener("click", () => { onPick(); draw(); updateTimers(); });
   return b;
 }
 
-function renderRaceSplit(races, oppMap) {
+function renderRacePicker(races, oppMap) {
   const nextId = nextRace()?.id;
   const sel = races.find((r) => r.id === selectedRaceId) || races.find((r) => r.id === nextId) || races[0];
-  const items = races.map((r) => {
-    const b = listItem(r === sel, () => { selectedRaceId = r.id; }, raceTitle(r, oppMap), raceChip(r));
-    b.dataset.start = r.post || "";
-    return b;
-  });
-  const pane = el("div", "card",
+  const rows = [...new Set(races.map((r) => r.city))].map((city) =>
+    el("div", "pick-row",
+      el("span", "pick-city", city),
+      ...races.filter((r) => r.city === city).map((r) => {
+        const b = pickButton("", r === sel, () => { selectedRaceId = r.id; },
+          el("b", "", `${(r.live || []).length ? "● " : ""}${r.post || "--:--"}`),
+          el("small", "", `${r.no}. koşu${r.star || oppMap.has(r.id) ? " ★" : ""}`)
+        );
+        b.dataset.start = r.post || "";
+        return b;
+      })
+    )
+  );
+  const detail = el("div", "card",
     el("div", "md-title", raceTitle(sel, oppMap), raceChip(sel)),
     el("div", "body", ...raceBody(sel))
   );
-  return splitView(items, pane, sel.id);
+  return el("div", "picker", ...rows, detail);
 }
 
 function renderValueShowcase(opps) {
@@ -4112,27 +4114,25 @@ function renderAdminGlobalKarne() {
     return card;
   };
 
-  const memberSplit = () => {
+  const memberPicker = () => {
     const at = Math.max(0, sorted.findIndex((r) => r.uid === adminKarne.expandedUid));
-    const items = sorted.map((r, idx) => {
-      const b = listItem(idx === at, () => { adminKarne.expandedUid = r.uid; },
-        el("span", "race-title",
-          el("span", r.n && r.net ? (r.net > 0 ? "gk-rank win" : "gk-rank lose") : "gk-rank", `#${idx + 1}`),
-          el("b", "", r.member.name || displayUsername(r.member.email))
-        ),
+    const chips = sorted.map((r, idx) => {
+      const b = pickButton(" member", idx === at, () => { adminKarne.expandedUid = r.uid; },
+        el("small", "", `#${idx + 1}`),
+        el("b", "", r.member.name || displayUsername(r.member.email)),
         el("span", r.n ? (r.net > 0 ? "res win" : r.net < 0 ? "res lose" : "res") : "soft",
-          r.n ? signed(r.net) : (r.wait ? `${r.wait} bekliyor` : "Oynamadı"))
+          r.n ? signed(r.net) : (r.wait ? `${r.wait} bk` : "—"))
       );
       b.id = `gk-row-${r.uid}`;
       return b;
     });
-    return splitView(items, cardFor(sorted[at], at), sorted[at].uid);
+    return el("div", "picker", el("div", "pick-row", ...chips), cardFor(sorted[at], at));
   };
 
   out.push(
     el("div", "section-wrap",
       el("div", "group", `ÜYE SIRALAMASI (${sorted.length})`),
-      wide.matches ? memberSplit() : el("div", "grid-2", ...sorted.map(cardFor))
+      wide.matches ? memberPicker() : el("div", "grid-2", ...sorted.map(cardFor))
     )
   );
   return out;
@@ -4444,8 +4444,6 @@ function updateStatusLine() {
 wide.addEventListener("change", () => { draw(); updateTimers(); });
 
 function draw() {
-  const pane = appEl.querySelector(".md-pane");
-  paneScroll = pane ? { key: pane.dataset.key, top: pane.scrollTop } : null;
   appEl.replaceChildren();
   updateHeaderControls();
   if (!data) {
@@ -4542,7 +4540,7 @@ function draw() {
     });
     content.append(
       visible.length
-        ? (wide.matches ? renderRaceSplit(visible, oppMap) : el("div", "grid-2", ...visible.map((r) => raceCard(r, oppMap))))
+        ? (wide.matches ? renderRacePicker(visible, oppMap) : el("div", "grid-2", ...visible.map((r) => raceCard(r, oppMap))))
         : el("div", "card coupon soft",
             racesFilter === "value"
               ? "Bu filtrede değer fırsatı çıkan koşu yok."

@@ -4040,6 +4040,47 @@ function renderAdminGlobalKarne() {
     return out;
   }
 
+  const memberDetail = (r) => {
+    const det = el("div", "gk-detail");
+    if (r.byType.length) {
+      det.append(
+        el("div", "type", "BAHİS TÜRÜ DAĞILIMI"),
+        el("div", "gk-type-chips",
+          ...r.byType.map((bt) =>
+            el("span", "gk-type-chip",
+              el("span", "", `${bt.type} ${bt.hit}/${bt.n}`),
+              el("span", bt.net > 0 ? "res win" : bt.net < 0 ? "res lose" : "soft", signed(bt.net))
+            )
+          )
+        )
+      );
+    }
+    if (r.coupons.length) {
+      det.append(el("div", "type section-wrap", `SON KUPONLAR (${Math.min(10, r.coupons.length)} / ${r.coupons.length})`));
+      for (const c of r.coupons.slice(0, 10)) {
+        const ev = evaluateSavedCoupon(c, dayResults[c.date]);
+        const resEl =
+          ev.late ? el("span", "soft", "Geç kayıt")
+          : ev.status === "win" ? el("span", "res win", `✓ ${signed(ev.net)}`)
+          : ev.status === "lose" ? el("span", "res lose", `✗ ${signed(ev.net)}`)
+          : ev.status === "void" ? el("span", "soft", "İptal")
+          : el("span", "soft", "Bekliyor");
+        det.append(
+          el("div", "ledger-row",
+            el("div", "",
+              el("b", "", c.title || c.bet_name || "Kupon"),
+              el("div", "who", `${trDate(c.date)} · ${c.city || ""} · ${money.format(Number(c.cost_tl || 0))} TL · ${strategyLabel(c.strategy)}`)
+            ),
+            resEl
+          )
+        );
+      }
+    } else {
+      det.append(el("div", "soft", "Seçili dönemde kayıtlı kupon yok."));
+    }
+    return det;
+  };
+
   const cardFor = (r, idx) => {
     const m = r.member;
     const mName = m.name || displayUsername(m.email);
@@ -4049,7 +4090,7 @@ function renderAdminGlobalKarne() {
     const rRoiCls = r.roi == null ? "" : (r.roi > 0 ? "res win" : r.roi < 0 ? "res lose" : "");
     const rankCls = r.n ? (r.net > 0 ? "gk-rank win" : r.net < 0 ? "gk-rank lose" : "gk-rank") : "gk-rank";
     const balTxt = r.wallet.unlimited ? "Sınırsız kasa" : `Kalan kasa: ${whole.format(r.wallet.balance ?? 0)} TL`;
-    const isExpanded = wide.matches || adminKarne.expandedUid === r.uid;
+    const isExpanded = adminKarne.expandedUid === r.uid;
 
     const card = el("div", "card coupon",
       el("div", "top",
@@ -4074,7 +4115,7 @@ function renderAdminGlobalKarne() {
         el("div", "persona-stat", el("div", "k", "Kâr % (ROI)"), el("div", `v ${rRoiCls}`, rRoi))
       ),
       el("div", "row section-wrap",
-        wide.matches ? null : btn(
+        btn(
           isExpanded ? "Detayı Gizle" : `Detay / Kuponlar (${r.coupons.length})`,
           "btn sm",
           () => { adminKarne.expandedUid = isExpanded ? null : r.uid; draw(); },
@@ -4083,70 +4124,55 @@ function renderAdminGlobalKarne() {
         btn("Kasa / Limit", "btn sm", () => openWalletModal(m))
       )
     );
-    if (!wide.matches) card.id = `gk-row-${r.uid}`;
+    card.id = `gk-row-${r.uid}`;
 
-    if (isExpanded) {
-      const det = el("div", "gk-detail");
-      if (r.byType.length) {
-        det.append(
-          el("div", "type", "BAHİS TÜRÜ DAĞILIMI"),
-          el("div", "gk-type-chips",
-            ...r.byType.map((bt) =>
-              el("span", "gk-type-chip",
-                el("span", "", `${bt.type} ${bt.hit}/${bt.n}`),
-                el("span", bt.net > 0 ? "res win" : bt.net < 0 ? "res lose" : "soft", signed(bt.net))
-              )
-            )
-          )
-        );
-      }
-      if (r.coupons.length) {
-        det.append(el("div", "type section-wrap", `SON KUPONLAR (${Math.min(10, r.coupons.length)} / ${r.coupons.length})`));
-        for (const c of r.coupons.slice(0, 10)) {
-          const ev = evaluateSavedCoupon(c, dayResults[c.date]);
-          const resEl =
-            ev.late ? el("span", "soft", "Geç kayıt")
-            : ev.status === "win" ? el("span", "res win", `✓ ${signed(ev.net)}`)
-            : ev.status === "lose" ? el("span", "res lose", `✗ ${signed(ev.net)}`)
-            : ev.status === "void" ? el("span", "soft", "İptal")
-            : el("span", "soft", "Bekliyor");
-          det.append(
-            el("div", "ledger-row",
-              el("div", "",
-                el("b", "", c.title || c.bet_name || "Kupon"),
-                el("div", "who", `${trDate(c.date)} · ${c.city || ""} · ${money.format(Number(c.cost_tl || 0))} TL · ${strategyLabel(c.strategy)}`)
-              ),
-              resEl
-            )
-          );
-        }
-      } else {
-        det.append(el("div", "soft", "Seçili dönemde kayıtlı kupon yok."));
-      }
-      card.append(det);
-    }
+    if (isExpanded) card.append(memberDetail(r));
     return card;
   };
 
-  const memberPicker = () => {
-    const at = Math.max(0, sorted.findIndex((r) => r.uid === adminKarne.expandedUid));
-    const chips = sorted.map((r, idx) => {
-      const b = pickButton(" member", idx === at, () => { adminKarne.expandedUid = r.uid; },
-        el("small", "", `#${idx + 1}`),
-        el("b", "", r.member.name || displayUsername(r.member.email)),
-        el("span", r.n ? (r.net > 0 ? "res win" : r.net < 0 ? "res lose" : "res") : "soft",
-          r.n ? signed(r.net) : (r.wait ? `${r.wait} bk` : "—"))
+  // Geniş ekran: kalabalıkta da okunur tek sütun sıralama; tıklanan üyenin ayrıntısı satırın altında açılır.
+  const memberTable = () => {
+    const sign = (v) => (v > 0 ? "res win" : v < 0 ? "res lose" : "");
+    const lines = [el("div", "gk-line gk-head",
+      ...["#", "Üye", "Kupon", "İsabet", "Yatan / Dönen", "Kâr %", "Net"].map((t) => el("span", "", t)))];
+    sorted.forEach((r, idx) => {
+      const m = r.member;
+      const open = adminKarne.expandedUid === r.uid;
+      const line = el("button", "gk-line",
+        el("span", r.n && r.net ? (r.net > 0 ? "gk-rank win" : "gk-rank lose") : "gk-rank", `#${idx + 1}`),
+        el("span", "gk-name",
+          el("b", "", m.name || displayUsername(m.email)),
+          m.role === "admin" ? el("span", "badge accent", "Yönetici") : null,
+          !m.active ? el("span", "badge danger", "Pasif") : null
+        ),
+        el("span", "", r.n ? `${r.hit}/${r.n}` : "0"),
+        el("span", "", r.hitRate == null ? "—" : `%${Math.round(r.hitRate)}`),
+        el("span", "", r.n ? `${whole.format(r.stake)} / ${whole.format(r.ret)}` : "—"),
+        el("span", r.roi == null ? "" : sign(r.roi), r.roi == null ? "—" : `${r.roi > 0 ? "+" : ""}${r.roi.toFixed(1)}%`),
+        el("span", r.n ? sign(r.net) : "soft", r.n ? signed(r.net) : (r.wait ? `${r.wait} bekliyor` : "Oynamadı"))
       );
-      b.id = `gk-row-${r.uid}`;
-      return b;
+      line.type = "button";
+      line.id = `gk-row-${r.uid}`;
+      line.setAttribute("aria-expanded", String(open));
+      line.addEventListener("click", () => { adminKarne.expandedUid = open ? null : r.uid; draw(); });
+      lines.push(line);
+      if (!open) return;
+      const balTxt = r.wallet.unlimited ? "Sınırsız kasa" : `Kalan kasa: ${whole.format(r.wallet.balance ?? 0)} TL`;
+      lines.push(el("div", "gk-open",
+        el("div", "top",
+          el("div", "who", `${displayUsername(m.email)} · ${balTxt}${r.lastDate ? ` · son ${trDate(r.lastDate)}` : ""}`),
+          btn("Kasa / Limit", "btn sm", () => openWalletModal(m))
+        ),
+        memberDetail(r)
+      ));
     });
-    return el("div", "picker", el("div", "pick-row", ...chips), cardFor(sorted[at], at));
+    return el("div", "card gk-table", ...lines);
   };
 
   out.push(
     el("div", "section-wrap",
       el("div", "group", `ÜYE SIRALAMASI (${sorted.length})`),
-      wide.matches ? memberPicker() : el("div", "grid-2", ...sorted.map(cardFor))
+      wide.matches ? memberTable() : el("div", "grid-2", ...sorted.map(cardFor))
     )
   );
   return out;

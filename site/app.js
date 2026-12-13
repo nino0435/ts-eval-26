@@ -878,7 +878,7 @@ function updateHeaderControls() {
     if (isLegacyMember) {
       const w = myWalletStatus();
       const balTxt = w.unlimited ? "Sınırsız" : `${whole.format(w.balance)} TL`;
-      walletPillBtn.replaceChildren(svgIcon("ico-wallet", "ico-sm"), el("span", "", balTxt));
+      walletPillBtn.replaceChildren(svgIcon("ico-wallet", "ico-sm"), el("span", "", `Kasa: ${balTxt}`));
       walletPillBtn.classList.toggle("low", !w.unlimited && w.balance <= 0);
     } else {
       walletPillBtn.replaceChildren(el("span", "", isProUser() ? "KENTER Pro" : "Pro’ya Geç"));
@@ -1445,12 +1445,20 @@ let openHorse = null;              // "koşu:at no" — aynı anda tek atın det
 
 function renderHorseDetail(h) {
   const box = el("div", "r-detail");
+  box.append(...[
+    h.st != null ? `Start kulvarı: ${h.st}` : null,
+    h.hp != null ? `Handikap puanı: ${Math.round(h.hp)}` : null,
+    h.kgs != null ? `Son yarışından beri: ${h.kgs} gün` : null,
+    h.tk ? `Takı değişikliği: ${h.tk}` : null,
+    h.s6 && !h.sy ? `Son 6 derece: ${h.s6} (K kum, Ç çim)` : null,
+  ].filter(Boolean).map((t) => el("div", "", t)));
   if (h.sy) {
     box.append(el("div", "r-detail-k", "Son yarışlar"), ...h.sy.map(([day, city, track, pos]) =>
       el("div", "r-detail-row", el("span", "", day), el("span", "", `${city} ${track}`), el("b", "", pos ? `${pos}.` : "–"))));
   }
-  if (h.gls) {
-    box.append(el("div", "r-detail-k", "Son galoplar"), ...h.gls.map((g) => el("div", "", g)));
+  const galops = h.gls || (h.gl ? [h.gl] : null);
+  if (galops) {
+    box.append(el("div", "r-detail-k", "Son galoplar"), ...galops.map((g) => el("div", "", g)));
   }
   return box;
 }
@@ -1464,7 +1472,8 @@ function renderRaceBulten(r) {
 
   const rows = sorted.map((h) => {
     const val = runnerValueInfo(h, runners);
-    const meta = runnerMetaLine(h);
+    const meta = runnerMetaLine({ jk: h.jk, kg: h.kg });
+    const more = [h.st, h.hp, h.kgs, h.s6, h.tk, h.gl, h.sy].some((x) => x != null && x !== "");
     const bars = renderRunnerProbBars(h);
     setProbBarWidths(bars, h);
     const key = `${r.id}:${h.n}`;
@@ -1479,10 +1488,8 @@ function renderRaceBulten(r) {
             val ? el("span", "r-val", `★ ×${val.ratio}`) : null
           ),
           meta ? el("div", "r-meta", meta) : null,
-          h.tk ? el("div", "r-meta", `Takı: ${h.tk}`) : null,
-          h.gl ? el("div", "r-meta", `Galop ${h.gl}`) : null,
-          h.sy || h.gls
-            ? btn(open ? "Kapat ▴" : "Son yarışlar ▾", "r-more", () => { openHorse = open ? null : key; draw(); }, { "aria-expanded": open })
+          more
+            ? btn(open ? "Kapat ▴" : "Detay ▾", "r-more", () => { openHorse = open ? null : key; draw(); }, { "aria-expanded": open })
             : null
         )
       ),
@@ -1646,12 +1653,7 @@ function renderValueShowcase(opps) {
       )
     );
   }
-  if (!opps.length) {
-    return el("section", "card opp-strip",
-      head,
-      el("p", "soft", "Şu an değer kriterini geçen at yok; canlı oranlar geldikçe (koşuya ~7 dk kala) güncellenir.")
-    );
-  }
+  if (!opps.length) return null;
   const ordered = [...opps].sort((a, b) => {
     const aClosed = data?.date ? isCouponClosed(data.date, a.race.post) : false;
     const bClosed = data?.date ? isCouponClosed(data.date, b.race.post) : false;
@@ -4026,7 +4028,8 @@ function draw() {
     const allRaces = (data.races || []).map(effectiveRace);
     const opps = collectValueOpportunities(allRaces);
     const oppMap = new Map(opps.map((o) => [o.race.id, o]));
-    content.append(renderValueShowcase(opps));
+    const showcase = renderValueShowcase(opps);
+    if (showcase) content.append(showcase);
 
     const cities = [...new Set(allRaces.map((r) => r.city).filter(Boolean))];
     if (racesCity !== "all" && !cities.includes(racesCity)) racesCity = "all";

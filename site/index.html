@@ -257,11 +257,11 @@ nav.tabs button .nav-ico{width:17px;height:17px;flex:none;display:block}
   }
   nav.tabs button{
     flex-direction:column;gap:2px;min-height:50px;padding:5px 4px;border-radius:10px;
-    font-size:.7rem;font-weight:650;
+    font-size:.8rem;font-weight:700;color:var(--ink);
   }
-  nav.tabs button .nav-ico{width:20px;height:20px}
+  nav.tabs button .nav-ico{width:23px;height:23px}
   nav.tabs button[aria-selected=true]{
-    background:var(--accent-soft);color:var(--accent);
+    background:var(--accent);color:var(--on-accent);
   }
 }
 
@@ -930,7 +930,7 @@ div.r-row .r-meta{white-space:normal}   /* telefonda takı ve galop kesilmesin *
       <div class="header-actions">
         <button id="login-open-btn" class="btn sm primary" type="button" hidden>Giriş Yap</button>
         <button id="wallet-pill" class="wallet-pill" type="button" aria-label="Sanal Kasa ve Kuponlarım" title="Kasa & Kuponlarım" hidden></button>
-        <button id="boyut" class="icon-btn" type="button" aria-label="Yazıyı büyüt" title="Yazıyı büyüt">A+</button>
+        <button id="boyut" class="icon-btn" type="button" aria-label="Yazıyı büyüt" title="Yazıyı büyüt">Yazı+</button>
         <button id="tema" class="icon-btn" type="button" aria-label="Açık / koyu tema" title="Tema değiştir">
           <svg class="ico" width="20" height="20" aria-hidden="true"><use id="tema-use" href="#ico-moon"/></svg>
         </button>
@@ -1080,6 +1080,6 @@ div.r-row .r-meta{white-space:normal}   /* telefonda takı ve galop kesilmesin *
   </form>
 </dialog>
 
-<script type="module" src="app.js?v=20261213-1"></script>
+<script type="module" src="app.js?v=20261213-2"></script>
 </body>
 </html>

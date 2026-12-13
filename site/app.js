@@ -1941,11 +1941,16 @@ function raceBody(r) {
   return parts;
 }
 
+function hitSummary(r) {
+  const decided = [...(r.live || []), ...(r.morning || [])].filter((b) => b.res === "win" || b.res === "lose");
+  const wins = decided.filter((b) => b.res === "win").length;
+  return { wins, text: decided.length ? `${wins}/${decided.length} tuttu` : "bitti" };
+}
+
 function raceChip(r) {
   if (!(r.result || []).length) return timer(r.post, "chip");
-  const decided = [...r.live, ...r.morning].filter((b) => b.res === "win" || b.res === "lose");
-  const wins = decided.filter((b) => b.res === "win").length;
-  return el("span", wins ? "chip done" : "chip", decided.length ? `${wins}/${decided.length} tuttu` : "bitti");
+  const { wins, text } = hitSummary(r);
+  return el("span", wins ? "chip done" : "chip", text);
 }
 
 function raceTitle(eff, oppMap) {
@@ -1991,19 +1996,28 @@ function pickButton(cls, selected, onPick, ...children) {
 function renderRacePicker(races, oppMap) {
   const nextId = nextRace()?.id;
   const sel = races.find((r) => r.id === selectedRaceId) || races.find((r) => r.id === nextId) || races[0];
-  const rows = [...new Set(races.map((r) => r.city))].map((city) =>
-    el("div", "pick-row",
+  const cities = [...new Set(races.map((r) => r.city))];
+  const cols = Math.max(...cities.map((city) => races.filter((r) => r.city === city).length));
+  const rows = cities.map((city) => {
+    const row = el("div", "pick-row races",
       el("span", "pick-city", city),
       ...races.filter((r) => r.city === city).map((r) => {
+        // Biten koşuda isabet, koşmamışta numara; kırmızı nokta yalnız henüz başlamamış canlı tavsiyede.
+        const hit = (r.result || []).length ? hitSummary(r) : null;
         const b = pickButton("", r === sel, () => { selectedRaceId = r.id; },
-          el("b", "", `${(r.live || []).length ? "● " : ""}${r.post || "--:--"}`),
-          el("small", "", `${r.no}. koşu${r.star || oppMap.has(r.id) ? " ★" : ""}`)
+          el("b", "", (r.live || []).length && !hit && startMs(r.post) > Date.now() ? el("span", "dot-live") : null, ` ${r.post || "--:--"}`),
+          hit
+            ? el("small", hit.wins ? "res win" : "", hit.text)
+            : el("small", "", `${r.no}. koşu${r.star || oppMap.has(r.id) ? " ★" : ""}`)
         );
+        b.title = raceName(r);
         b.dataset.start = r.post || "";
         return b;
       })
-    )
-  );
+    );
+    row.style.setProperty("--cols", cols);
+    return row;
+  });
   const detail = el("div", "card",
     el("div", "md-title", raceTitle(sel, oppMap), raceChip(sel)),
     el("div", "body", ...raceBody(sel))

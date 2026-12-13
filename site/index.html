@@ -884,6 +884,31 @@ div.r-row .r-meta{white-space:normal}   /* telefonda takı ve galop kesilmesin *
 .pick.started[aria-pressed=true]{opacity:1}
 .md-title{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 15px 6px}
 .runner-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start}
+
+/* Geniş ekranda sıkı yerleşim: yatayda boş alan, dikeyde gereksiz satır kalmaz (telefon etkilenmez) */
+@media (min-width:820px){
+  main{max-width:1320px}
+  .hero{padding:8px 16px;margin-top:10px}
+  .hero-head{align-items:center}
+  .hero .count{font-size:1.6rem}
+  .opp-strip{padding:10px 14px;margin-bottom:10px}
+  .opp-grid{grid-template-columns:repeat(auto-fit,minmax(560px,1fr));gap:8px;margin-top:8px}
+  .opp-item{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 14px}
+  .opp-item .top{justify-content:flex-start}
+  .opp-actions{margin:0 0 0 auto}
+  .picker{gap:6px}
+  .pick-row.races{display:grid;grid-template-columns:52px repeat(var(--cols),minmax(0,1fr))}
+  .pick-row.races .pick{min-width:0;min-height:42px;padding:3px 4px}
+  .pick-row.races small{white-space:nowrap}
+  .picker .md-title{padding:10px 15px 2px}
+  .picker .body > .soft,.picker .body > .name{display:inline-block;margin-right:14px}
+  .picker .analysis-box{margin-top:6px}
+  .picker .analysis-item{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 12px}
+  .picker .bulten-wrap{margin-top:8px}
+  .picker .r-info{display:flex;flex-wrap:wrap;align-items:center;column-gap:10px}
+  .picker .r-title{flex-basis:100%}
+  .picker .r-more{margin:0;min-height:22px}
+}
 </style>
 </head>
 <body>

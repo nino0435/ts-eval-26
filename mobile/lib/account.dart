@@ -1,13 +1,32 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Site (site/app.js) ile aynı değerler.
 const termsVersion = '2026-12-13';
 const _userDomain = '@ganyan.uye';
 const _site = 'https://ganyan-kupon.web.app';
+/// google-services.json içindeki web istemcisi (client_type 3); Android idToken için ister.
+const _serverClientId = '944390036543-cssd8mp5b4rufcon73jbklm0307u5ins.apps.googleusercontent.com';
+
+/// initialize yalnız bir kez çağrılabilir.
+Future<void>? _googleReady;
+
+Future<AuthCredential> _googleCredential() async {
+  await (_googleReady ??= GoogleSignIn.instance.initialize(
+    serverClientId: defaultTargetPlatform == TargetPlatform.android ? _serverClientId : null,
+  ));
+  final account = await GoogleSignIn.instance.authenticate();
+  return GoogleAuthProvider.credential(idToken: account.authentication.idToken);
+}
+
+AppleAuthProvider _apple() => AppleAuthProvider()
+  ..addScope('email')
+  ..addScope('name');
 
 String toAuthEmail(String raw) {
   final s = raw.trim().toLowerCase();
@@ -67,9 +86,14 @@ class _AccountPageState extends State<AccountPage> {
         'invalid-email' => 'Geçerli bir e-posta adresi girin.',
         'weak-password' => 'Şifre en az 8 karakter olmalı.',
         'user-disabled' => 'Bu hesap devre dışı bırakılmış.',
+        'account-exists-with-different-credential' => 'Bu e-posta başka bir giriş yöntemiyle kayıtlı. Onunla girin.',
+        'user-mismatch' => 'Farklı bir hesap seçtiniz. Açık hesapla onaylayın.',
+        'canceled' || 'web-context-canceled' => '',
         'too-many-requests' => 'Çok fazla deneme yapıldı. Biraz bekleyin.',
         _ => 'İşlem yapılamadı. Bağlantınızı kontrol edin.',
       };
+    } on GoogleSignInException catch (e) {
+      _error = e.code == GoogleSignInExceptionCode.canceled ? '' : 'Google ile giriş yapılamadı.';
     } on FirebaseFunctionsException catch (e) {
       _error = e.message ?? 'Hesap silinemedi. Tekrar deneyin.';
     } catch (_) {
@@ -136,6 +160,21 @@ class _AccountPageState extends State<AccountPage> {
     });
   }
 
+  /// Yeni hesapsa onay adımı _load sonrası kendiliğinden açılır.
+  Future<void> _social({required bool apple}) => _run(() async {
+    final auth = FirebaseAuth.instance;
+    if (apple) {
+      await auth.signInWithProvider(_apple());
+    } else {
+      await auth.signInWithCredential(await _googleCredential());
+    }
+    _register = _terms = _push = _mail = false;
+    _pass.clear();
+    await _load();
+  });
+
+  bool _signedInWith(String providerId) => _user?.providerData.any((p) => p.providerId == providerId) ?? false;
+
   Future<void> _signOut() => _run(() async {
     await FirebaseAuth.instance.signOut();
     _isMember = false;
@@ -145,12 +184,26 @@ class _AccountPageState extends State<AccountPage> {
   });
 
   Future<void> _delete() async {
-    final pass = await showDialog<String>(context: context, builder: (_) => const _DeleteDialog());
-    if (pass == null || pass.isEmpty) return;
+    final usePassword = _signedInWith('password');
+    final pass = await showDialog<String>(context: context, builder: (_) => _DeleteDialog(usePassword: usePassword));
+    if (pass == null || (usePassword && pass.isEmpty)) return;
     await _run(() async {
       final user = _user!;
-      // İşlev son 10 dakikada giriş ister; şifreyle tazeleyip yeni jeton alıyoruz.
-      await user.reauthenticateWithCredential(EmailAuthProvider.credential(email: user.email!, password: pass));
+      // İşlev son 10 dakikada giriş ister; kimliği tazeleyip yeni jeton alıyoruz.
+      if (usePassword) {
+        await user.reauthenticateWithCredential(EmailAuthProvider.credential(email: user.email!, password: pass));
+      } else if (_signedInWith('apple.com')) {
+        final result = await user.reauthenticateWithProvider(_apple());
+        final code = result.additionalUserInfo?.authorizationCode;
+        try {
+          // Apple anahtarı Firebase'de tanımlı değilse başarısız olur; silmeyi engellemesin.
+          if (code != null) await FirebaseAuth.instance.revokeTokenWithAuthorizationCode(code);
+        } catch (e) {
+          debugPrint('Apple jetonu iptal edilemedi: $e');
+        }
+      } else {
+        await user.reauthenticateWithCredential(await _googleCredential());
+      }
       await user.getIdToken(true);
       await FirebaseFunctions.instanceFor(region: 'europe-west1').httpsCallable('deleteMyAccount').call();
       await FirebaseAuth.instance.signOut();
@@ -192,6 +245,22 @@ class _AccountPageState extends State<AccountPage> {
   ];
 
   List<Widget> _signedOut() => [
+    OutlinedButton.icon(
+      onPressed: _busy ? null : () => _social(apple: false),
+      icon: const Icon(Icons.account_circle_outlined),
+      label: const Text('Google ile devam et'),
+    ),
+    // Apple girişi yalnız iPhone'da: Android için Apple hizmet kimliği tanımlı değil.
+    if (defaultTargetPlatform == TargetPlatform.iOS)
+      OutlinedButton.icon(
+        onPressed: _busy ? null : () => _social(apple: true),
+        icon: const Icon(Icons.apple),
+        label: const Text('Apple ile devam et'),
+      ),
+    const Padding(
+      padding: EdgeInsets.symmetric(vertical: 12),
+      child: Text('veya e-posta ile', textAlign: TextAlign.center),
+    ),
     TextField(
       controller: _email,
       keyboardType: TextInputType.emailAddress,
@@ -308,7 +377,9 @@ class _AccountPageState extends State<AccountPage> {
 }
 
 class _DeleteDialog extends StatefulWidget {
-  const _DeleteDialog();
+  const _DeleteDialog({required this.usePassword});
+
+  final bool usePassword;
 
   @override
   State<_DeleteDialog> createState() => _DeleteDialogState();
@@ -335,11 +406,14 @@ class _DeleteDialogState extends State<_DeleteDialog> {
             'Mağaza aboneliği ayrıca iptal edilmelidir.',
           ),
           const SizedBox(height: 12),
-          TextField(
-            controller: _pass,
-            obscureText: true,
-            decoration: const InputDecoration(labelText: 'Şifreniz', border: OutlineInputBorder()),
-          ),
+          if (widget.usePassword)
+            TextField(
+              controller: _pass,
+              obscureText: true,
+              decoration: const InputDecoration(labelText: 'Şifreniz', border: OutlineInputBorder()),
+            )
+          else
+            const Text('Onaylamak için Google veya Apple hesabınızla bir kez daha girmeniz istenecek.'),
         ],
       ),
       actions: [

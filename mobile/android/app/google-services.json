@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "944390036543-iq8sdglp7lge4jea2b1tnkn5tekkp354.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.kenter.kenter_app",
+            "certificate_hash": "a63a44e65dfd997561291e7f29e9a1859bcf4fff"
+          }
+        },
+        {
           "client_id": "944390036543-cssd8mp5b4rufcon73jbklm0307u5ins.apps.googleusercontent.com",
           "client_type": 3
         }

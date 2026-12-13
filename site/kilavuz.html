@@ -9,11 +9,11 @@
 :root{color-scheme:light dark;--bg:#f2f1ec;--card:#fff;--ink:#1c1b17;--soft:#66635a;--accent:#0f7a47;--line:#dedbd2}
 @media (prefers-color-scheme:dark){:root{--bg:#0f1210;--card:#171c19;--ink:#eef3ef;--soft:#94a399;--accent:#63c28a;--line:#25302a}}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,sans-serif}
-main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+main{max-width:1120px;width:100%;box-sizing:border-box;margin:0 auto;padding:20px clamp(12px,2.6vw,28px) 48px}
 article{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
 h1{font-size:1.35rem;margin:0 0 4px}h2{font-size:1.05rem;margin:22px 0 6px;scroll-margin-top:12px}
 a{color:var(--accent)}a:hover{text-decoration:underline}
-.sub-brand{display:flex;align-items:center;gap:10px;margin:0 0 12px;text-decoration:none;color:var(--ink);font-weight:800;font-size:1.05rem}.sub-brand:hover{text-decoration:none}.sub-brand img{border-radius:9px}.sub-brand small{display:block;font-size:.72rem;font-weight:500;color:var(--soft)}.soft{color:var(--soft);font-size:.86rem}
+.sub-brand{display:flex;align-items:center;gap:10px;margin:0;text-decoration:none;color:var(--ink);font-weight:800;font-size:1.05rem}.sub-brand:hover{text-decoration:none}.sub-brand img{border-radius:9px}.sub-brand small{display:block;font-size:.72rem;font-weight:500;color:var(--soft)}.sub-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;margin:0 0 16px}.sub-nav{font-size:.9rem;font-weight:650}.soft{color:var(--soft);font-size:.86rem}
 .toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .toc a{border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:.86rem;font-weight:650;text-decoration:none}
 li{margin:4px 0}
@@ -21,8 +21,7 @@ li{margin:4px 0}
 </head>
 <body>
 <main>
-<a href="./" class="sub-brand"><img src="logo-192.png" alt="" width="36" height="36"><span>KENTER<small>Yarışı Önden Oku</small></span></a>
-<p><a href="./">Ana Sayfa</a> · <a href="kilavuz.html">Kullanım Kılavuzu</a> · <a href="gizlilik.html">Gizlilik Politikası</a> · <a href="kosullar.html">Kullanım Koşulları</a> · <a href="iletisim.html">İletişim</a></p>
+<header class="sub-head"><a href="./" class="sub-brand"><img src="logo-192.png" alt="" width="36" height="36"><span>KENTER<small>Yarışı Önden Oku</small></span></a><nav class="sub-nav"><a href="./">Ana Sayfa</a> · <a href="kilavuz.html">Kullanım Kılavuzu</a> · <a href="gizlilik.html">Gizlilik Politikası</a> · <a href="kosullar.html">Kullanım Koşulları</a> · <a href="iletisim.html">İletişim</a></nav></header>
 <article>
 <h1>Kullanım Kılavuzu</h1>
 <div class="soft">KENTER, at yarışlarını istatistiksel olarak inceler ve sanal kupon tutmanızı sağlar. Gerçek para yatırılmaz, bahis oynatılmaz.</div>

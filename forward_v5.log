@@ -2319,3 +2319,6 @@
 [17:26:13] v10_hlb: 1 koşu için 10 tahmin yazıldı [İzmir 17:30 (mtp=7.8m, S=50%, G=100%)]
 [17:26:13] fund_06: 1 koşu için 10 tahmin yazıldı [İzmir 17:30 (mtp=7.8m, S=50%, G=100%)]
 [virtual_bayi] place-live: 8 yeni bahis (C_canli_v10)
+[virtual_bayi] live-results: 1 yeni sonuç/altılı yazıldı
+[virtual_bayi] settle: 6 bahis sonuçlandı, 2 boş (oynanmamış) sayıldı
+[virtual_bayi] place-live: 0 yeni bahis (C_canli_v10)

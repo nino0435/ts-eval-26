@@ -4,7 +4,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
-from push_firestore_feed import build_free_feed, build_race_analysis_docs
+from unittest import mock
+
+from push_firestore_feed import build_free_feed, build_race_analysis_docs, patch_firestore_doc
 
 
 def _sample_feed():
@@ -53,6 +55,15 @@ def _sample_feed():
 
 
 class TestPushFirestoreFeed(unittest.TestCase):
+    def test_patch_url_encodes_turkish_race_ids(self):
+        # "İzmir"/"İstanbul" adresi olduğu gibi gidince http.client UnicodeEncodeError veriyordu;
+        # betik orada duruyor, days/<tarih> sonuçları hiç yazılmıyor, kuponlar "Bekliyor" kalıyordu.
+        with mock.patch("urllib.request.urlopen") as urlopen:
+            patch_firestore_doc("p", "t", "race_analysis/2026-12-13_İzmir_1", {})
+        url = urlopen.call_args[0][0].full_url
+        self.assertTrue(url.isascii(), url)
+        self.assertTrue(url.endswith("/documents/race_analysis/2026-12-13_%C4%B0zmir_1"), url)
+
     def test_build_free_feed_strips_secret_probs_and_coupons(self):
         free = build_free_feed(_sample_feed())
         self.assertEqual(free["sample_race_id"], "2026-12-12_Istanbul_1")

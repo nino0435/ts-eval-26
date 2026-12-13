@@ -91,7 +91,7 @@ def get_access_token(sa: dict) -> str:
 
 
 def patch_firestore_doc(project_id: str, token: str, doc_path: str, fields: dict):
-    url = f"https://firestore.googleapis.com/v1/projects/{project_id}/databases/(default)/documents/{doc_path}"
+    url = f"https://firestore.googleapis.com/v1/projects/{project_id}/databases/(default)/documents/{urllib.parse.quote(doc_path)}"
     payload = json.dumps({"fields": fields}, ensure_ascii=False).encode("utf-8")
     req = urllib.request.Request(
         url,

@@ -125,6 +125,17 @@ jobs:
             fi
           }
 
+          # Geçmiş günlerin sonuçları (days/<tarih>): o gün yazılamadıysa kuponlar "Bekliyor" kalmasın diye yinelenir.
+          publish_past_days() {
+            local i d
+            for i in 1 2 3; do
+              d="$(date -d "$i day ago" '+%Y-%m-%d')"
+              python scripts/send_whatsapp_links.py --main-db data/ganyan.db --state-db state/forward_v5.db \
+                --date "$d" --day-results "/tmp/DAY_${d}.json" \
+                && python scripts/push_firestore_feed.py --day-results-json "/tmp/DAY_${d}.json" || true
+            done
+          }
+
           push_state() {
             local msg="$1"
             if [ -s state/forward_v5.db ]; then
@@ -207,6 +218,7 @@ jobs:
             python -u scripts/run_virtual_bayi.py --main-db data/ganyan.db --state-db state/forward_v5.db place-b --date "$TODAY" --morning-db "data/forward_models/${TODAY}_vb_morning.db" --model-cache-dir data/forward_models | tee -a state/forward_v5.log || true
             python scripts/run_virtual_bayi.py --state-db state/forward_v5.db report --out state/VIRTUAL_BAYI.md || true
             publish_feed "$TODAY"
+            publish_past_days
 
             echo "$TODAY" > state/last_daily_update.txt
             push_state "v6 günlük güncelleme ${TODAY}"

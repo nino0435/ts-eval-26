@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:app_tracking_transparency/app_tracking_transparency.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 /// Soyut ödüllü reklam arayüzü: ilk sürüm AdMob SSV kullanır;
@@ -32,6 +33,10 @@ class AdMobUnlockService implements AdUnlockService {
 
   @override
   Future<void> initialize() async {
+    // iOS: reklam kişiselleştirmesi için izin istenir; kullanıcı reddederse reklamlar kişisel olmaz.
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
+      await AppTrackingTransparency.requestTrackingAuthorization();
+    }
     await MobileAds.instance.initialize();
   }
 

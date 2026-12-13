@@ -439,6 +439,18 @@ function initialsOf(name, email) {
   return parts[0].slice(0, 1).toLocaleUpperCase("tr-TR");
 }
 
+function avatarContent(name, email) {
+  const ini = initialsOf(name, email);
+  const url = currentUser?.photoURL || currentUser?.providerData?.find((p) => p.photoURL)?.photoURL;
+  if (!url) return ini;
+  const img = el("img", "avatar-img");
+  img.alt = "";
+  img.referrerPolicy = "no-referrer";
+  img.addEventListener("error", () => img.replaceWith(ini));
+  img.src = url;
+  return img;
+}
+
 function formatTrTimestamp(ts) {
   if (!ts) return "—";
   const ms = ts?.toMillis ? ts.toMillis() : (typeof ts === "number" ? ts : Date.parse(ts));
@@ -815,7 +827,6 @@ signupForm.addEventListener("submit", async (e) => {
 function renderProfileContent() {
   if (!currentUser || !currentMember) return;
   const name = currentMember.name || currentUser.displayName || currentUser.email?.split("@")[0] || "Üye";
-  const ini = initialsOf(name, currentUser.email);
   const roleLabel = currentMember.role === "admin" ? "Yönetici" : isLegacyMember ? "Kurucu Üye" : isProUser() ? "KENTER Pro" : "Ücretsiz Üye";
   const pk = buildPersonalKarne(savedCoupons, dayResults);
   const karneSummary = pk.total.n
@@ -850,7 +861,7 @@ function renderProfileContent() {
 
   profileBody.replaceChildren(
     el("div", "profile-hero",
-      el("div", "profile-avatar-lg", ini),
+      el("div", "profile-avatar-lg", avatarContent(name, currentUser.email)),
       el("div", "",
         el("div", "name", name),
         el("div", "row",
@@ -880,7 +891,7 @@ function updateHeaderControls() {
     if (isLegacyMember) {
       const w = myWalletStatus();
       const balTxt = w.unlimited ? "Sınırsız" : `${whole.format(w.balance)} TL`;
-      walletPillBtn.replaceChildren(svgIcon("ico-wallet", "ico-sm"), el("span", "", `Kasa: ${balTxt}`));
+      walletPillBtn.replaceChildren(svgIcon("ico-wallet", "ico-sm"), el("span", "", el("span", "wallet-k", "Kasa: "), balTxt));
       walletPillBtn.classList.toggle("low", !w.unlimited && w.balance <= 0);
     } else {
       walletPillBtn.replaceChildren(el("span", "", isProUser() ? "KENTER Pro" : "Pro’ya Geç"));
@@ -1174,7 +1185,7 @@ function subscribeMemberDoc(uid) {
       const prevRole = currentMember?.role;
       currentMember = snap.data();
       const displayName = currentMember.name || currentUser?.email || "";
-      profileBtn.textContent = initialsOf(currentMember.name, currentUser?.email);
+      profileBtn.replaceChildren(avatarContent(currentMember.name, currentUser?.email));
       profileBtn.title = `Profil · ${displayName}`;
       profileBtn.setAttribute("aria-label", `Profil bilgileri (${displayName})`);
       if (currentMember.role === "admin" && !unsubMembers) {
@@ -1296,7 +1307,7 @@ onAuthStateChanged(auth, async (user) => {
 
     currentUser = user;
     const displayName = currentMember.name || user.displayName || user.email || "Üye";
-    profileBtn.textContent = initialsOf(displayName, user.email);
+    profileBtn.replaceChildren(avatarContent(displayName, user.email));
     profileBtn.title = `Profil · ${displayName}`;
     profileBtn.setAttribute("aria-label", `Profil bilgileri (${displayName})`);
 

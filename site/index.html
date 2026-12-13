@@ -178,7 +178,9 @@ h2{font-family:"Plus Jakarta Sans","Inter",system-ui,sans-serif;font-size:1.04re
   .header-actions{gap:5px}
   .icon-btn,.avatar-btn{width:34px;height:34px}
   .wallet-pill{height:32px;padding:0 8px;font-size:.72rem}
-  .wallet-pill svg{display:none}
+  .wallet-pill svg,.wallet-k{display:none}
+  .header-actions{gap:4px}
+  .header-actions .icon-btn,.header-actions .avatar-btn{width:32px;height:32px}
 }
 .header-actions{display:flex;align-items:center;gap:8px;flex:none}
 button,input,select{font:inherit;color:inherit}
@@ -207,6 +209,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 }
 .avatar-btn:hover{background:var(--accent);color:var(--on-accent)}
 .avatar-btn:active{transform:scale(.96)}
+.avatar-img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block}
 .ico{width:20px;height:20px;flex:none;display:block;pointer-events:none}
 .ico-sm{width:17px;height:17px;flex:none;display:block;pointer-events:none}
 
@@ -897,6 +900,10 @@ div.r-row .r-meta{white-space:normal}   /* telefonda takı ve galop kesilmesin *
     <path d="M3 3v18h18"/>
     <path d="M18 17V9M13 17V5M8 17v-3"/>
   </symbol>
+  <symbol id="ico-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+    <circle cx="12" cy="12" r="3"/>
+  </symbol>
   <symbol id="ico-users" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
     <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
     <circle cx="9" cy="7" r="4"/>
@@ -918,12 +925,12 @@ div.r-row .r-meta{white-space:normal}   /* telefonda takı ve galop kesilmesin *
       <div class="status-chip" id="status" hidden>Oturum denetleniyor…</div>
       <div class="header-actions">
         <button id="wallet-pill" class="wallet-pill" type="button" aria-label="Sanal Kasa ve Kuponlarım" title="Kasa & Kuponlarım" hidden></button>
-        <button id="boyut" class="icon-btn" type="button" aria-label="Yazıyı büyüt" title="Yazıyı büyüt">Yazı+</button>
+        <button id="boyut" class="icon-btn" type="button" aria-label="Yazıyı büyüt" title="Yazıyı büyüt">A+</button>
         <button id="tema" class="icon-btn" type="button" aria-label="Açık / koyu tema" title="Tema değiştir">
           <svg class="ico" width="20" height="20" aria-hidden="true"><use id="tema-use" href="#ico-moon"/></svg>
         </button>
-        <button id="admin-btn" class="icon-btn" type="button" aria-label="Üye Yönetimi" title="Üyeler & Yönetim" hidden>
-          <svg class="ico" width="20" height="20" aria-hidden="true"><use href="#ico-users"/></svg>
+        <button id="admin-btn" class="icon-btn" type="button" aria-label="Yönetim Paneli" title="Yönetim Paneli" hidden>
+          <svg class="ico" width="20" height="20" aria-hidden="true"><use href="#ico-settings"/></svg>
         </button>
         <button id="profil-btn" class="avatar-btn" type="button" aria-label="Profil bilgileri" title="Profil" hidden></button>
         <button id="login-open-btn" class="btn sm primary" type="button" hidden>Giriş Yap</button>
@@ -1069,6 +1076,6 @@ div.r-row .r-meta{white-space:normal}   /* telefonda takı ve galop kesilmesin *
   </form>
 </dialog>
 
-<script type="module" src="app.js?v=20261213-4"></script>
+<script type="module" src="app.js?v=20261213-5"></script>
 </body>
 </html>

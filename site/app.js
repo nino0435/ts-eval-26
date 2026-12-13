@@ -1158,6 +1158,7 @@ function deleteSection() {
 
 function renderProfileContent() {
   if (!currentUser || !currentMember) return;
+  if (supportOpen) { profileBody.replaceChildren(renderMemberSupport()); return; }
   const name = currentMember.name || currentUser.displayName || currentUser.email?.split("@")[0] || "Üye";
   const roleLabel = currentMember.role === "admin" ? "Yönetici" : isLegacyMember ? "Kurucu Üye" : isProUser() ? "KENTER Pro" : "Ücretsiz Üye";
   const pk = buildPersonalKarne(savedCoupons, dayResults);
@@ -1196,6 +1197,7 @@ function renderProfileContent() {
       isLegacyMember ? null : pfSection("Tercihler",
         pfToggle("pref_push", "Mobil uygulama bildirimleri"),
         pfToggle("pref_email", "E-posta ile haberler")),
+      currentMember.role === "admin" ? null : supportSection(),
       accountSection(),
       btn([svgIcon("ico-logout", "ico-sm"), "Çıkış Yap"], "btn pf-logout", () => profileDialog.close("logout")),
       deleteSection())
@@ -1210,6 +1212,8 @@ function openProfileModal() {
 }
 
 function updateHeaderControls() {
+  if (adminHeaderBtn) adminHeaderBtn.classList.toggle("has-dot", adminUnreadCount() > 0);
+  if (profileBtn) profileBtn.classList.toggle("has-dot", Boolean(memberThread && threadUnreadForMember(memberThread)));
   if (loginOpenBtn) loginOpenBtn.hidden = Boolean(currentUser);
   if (!currentUser || !currentMember) {
     if (walletPillBtn) walletPillBtn.hidden = true;
@@ -1259,6 +1263,7 @@ adminHeaderBtn?.addEventListener("click", () => {
 profileBtn.addEventListener("click", openProfileModal);
 profileCloseX.addEventListener("click", () => profileDialog.close("close"));
 profileDialog.addEventListener("close", async () => {
+  if (supportOpen) closeMemberSupport();
   const choice = profileDialog.returnValue;
   profileDialog.returnValue = "";
   if (choice === "logout") await signOut(auth);
@@ -1565,6 +1570,7 @@ function stopSession() {
   if (unsubQuota) { unsubQuota(); unsubQuota = null; }
   clearInterval(refreshTimer); refreshTimer = null;
   clearInterval(tickTimer); tickTimer = null;
+  stopSupport();
   currentUser = null;
   currentMember = null;
   myProfile = null;
@@ -1669,6 +1675,8 @@ onAuthStateChanged(auth, async (user) => {
     profileBtn.hidden = false;
     updateHeaderControls();
     subscribeUserCoupons(user.uid);
+    subscribeMemberSupport(user.uid);
+    if (isLegacyMember && currentMember.role === "admin") subscribeAdminSupport();
     await loadFeed();
     refreshTimer = setInterval(loadFeed, REFRESH_MS);
     tickTimer = setInterval(() => tick(false), 1000);
@@ -4209,18 +4217,308 @@ function renderAdminGlobalKarne() {
 }
 
 // ---------------------------------------------------------------- tüm hesaplar (yalnız admin)
-async function loadMessages() {
-  if (messagesLoading) return;
-  messagesLoading = true;
-  try {
-    const snap = await getDocs(query(collection(db, "contact_messages"), orderBy("created_at", "desc"), limit(200)));
-    messages = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    messagesError = "";
-  } catch {
-    messagesError = "Mesajlar alınamadı.";
+// ---------------------------------------------------------------- destek ve mesajlar
+let supportThreads = null;        // yönetici: üye konuşmaları (en yeni üstte)
+let supportSel = "";              // seçili satır: üyenin uid'si ya da "form:<id>"
+let supportMsgs = [];             // yönetici: seçili konuşmanın mesajları
+let supportDraft = "";
+let supportSending = false;
+let supportError = "";
+let memberThread = null;          // üyenin kendi konuşma belgesi (bildirim için)
+let memberMsgs = [];              // üye: Destek ekranındaki mesajlar
+let supportOpen = false;          // üye: profil penceresinde Destek ekranı açık mı
+let unsubInbox = null;
+let unsubThreads = null;
+let unsubMemberThread = null;
+let unsubSupportMsgs = null;
+let unsubMemberMsgs = null;
+
+const tms = (t) => (t && typeof t.toMillis === "function" ? t.toMillis() : 0);
+const threadUnreadForAdmin = (t) => t.last_sender === "member" && tms(t.admin_read_at) < tms(t.last_message_at);
+const threadUnreadForMember = (t) => t.last_sender === "admin" && tms(t.member_read_at) < tms(t.last_message_at);
+const adminUnreadCount = () =>
+  (messages || []).filter((m) => !m.read).length + (supportThreads || []).filter(threadUnreadForAdmin).length;
+const supportTime = (ts) => (ts && typeof ts.toDate === "function"
+  ? ts.toDate().toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" }) : "");
+
+function refreshSupport() {
+  updateHeaderControls();
+  if (tab === "admin") draw();
+  else if (supportOpen && profileDialog.open) renderProfileContent();
+}
+
+function stopSupport() {
+  [unsubInbox, unsubThreads, unsubMemberThread, unsubSupportMsgs, unsubMemberMsgs].forEach((u) => u?.());
+  unsubInbox = unsubThreads = unsubMemberThread = unsubSupportMsgs = unsubMemberMsgs = null;
+  supportThreads = null;
+  supportSel = "";
+  supportMsgs = [];
+  supportDraft = "";
+  supportError = "";
+  memberThread = null;
+  memberMsgs = [];
+  supportOpen = false;
+}
+
+function subscribeAdminSupport() {
+  if (!unsubInbox) {
+    unsubInbox = onSnapshot(
+      query(collection(db, "contact_messages"), orderBy("created_at", "desc"), limit(200)),
+      (snap) => {
+        messages = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        messagesError = "";
+        refreshSupport();
+      },
+      () => { messagesError = "Mesajlar alınamadı."; refreshSupport(); }
+    );
   }
-  messagesLoading = false;
+  if (!unsubThreads) {
+    unsubThreads = onSnapshot(
+      query(collection(db, "support_threads"), orderBy("last_message_at", "desc"), limit(200)),
+      (snap) => {
+        supportThreads = snap.docs.map((d) => ({ uid: d.id, ...d.data() }));
+        const open = supportThreads.find((t) => t.uid === supportSel);
+        if (open && threadUnreadForAdmin(open)) markAdminRead(open.uid);
+        refreshSupport();
+      },
+      () => { supportError = "Konuşmalar alınamadı."; refreshSupport(); }
+    );
+  }
+}
+
+function markAdminRead(uid) {
+  updateDoc(doc(db, "support_threads", uid), { admin_read_at: serverTimestamp() }).catch(() => {});
+}
+
+function subscribeMemberSupport(uid) {
+  if (unsubMemberThread) unsubMemberThread();
+  unsubMemberThread = onSnapshot(
+    doc(db, "support_threads", uid),
+    (snap) => {
+      memberThread = snap.exists() ? snap.data() : null;
+      if (supportOpen && memberThread && threadUnreadForMember(memberThread)) markMemberRead(uid);
+      refreshSupport();
+    },
+    () => {}
+  );
+}
+
+function markMemberRead(uid) {
+  updateDoc(doc(db, "support_threads", uid), { member_read_at: serverTimestamp() }).catch(() => {});
+}
+
+function openMemberSupport() {
+  supportOpen = true;
+  supportDraft = "";
+  supportError = "";
+  memberMsgs = [];
+  if (unsubMemberMsgs) unsubMemberMsgs();
+  unsubMemberMsgs = onSnapshot(
+    query(collection(db, "support_threads", currentUser.uid, "messages"), orderBy("created_at", "desc"), limit(200)),
+    (snap) => {
+      memberMsgs = snap.docs.map((d) => ({ id: d.id, ...d.data() })).reverse();
+      refreshSupport();
+    },
+    () => { supportError = "Mesajlar alınamadı."; refreshSupport(); }
+  );
+  if (memberThread && threadUnreadForMember(memberThread)) markMemberRead(currentUser.uid);
+  renderProfileContent();
+}
+
+function closeMemberSupport() {
+  supportOpen = false;
+  if (unsubMemberMsgs) { unsubMemberMsgs(); unsubMemberMsgs = null; }
+  memberMsgs = [];
+  supportDraft = "";
+  supportError = "";
+}
+
+function selectSupport(key) {
+  supportSel = key;
+  supportDraft = "";
+  supportError = "";
+  if (unsubSupportMsgs) { unsubSupportMsgs(); unsubSupportMsgs = null; }
+  supportMsgs = [];
+  if (!key.startsWith("form:")) {
+    unsubSupportMsgs = onSnapshot(
+      query(collection(db, "support_threads", key, "messages"), orderBy("created_at", "desc"), limit(200)),
+      (snap) => {
+        supportMsgs = snap.docs.map((d) => ({ id: d.id, ...d.data() })).reverse();
+        if (tab === "admin") draw();
+      },
+      () => { supportError = "Mesajlar alınamadı."; if (tab === "admin") draw(); }
+    );
+    const t = (supportThreads || []).find((x) => x.uid === key);
+    if (t && threadUnreadForAdmin(t)) markAdminRead(key);
+  }
   draw();
+}
+
+function clearSupportSel() {
+  supportSel = "";
+  supportDraft = "";
+  supportError = "";
+  if (unsubSupportMsgs) { unsubSupportMsgs(); unsubSupportMsgs = null; }
+  supportMsgs = [];
+  draw();
+}
+
+async function sendSupport(uid, sender, text) {
+  const body = text.trim();
+  if (!body || supportSending) return;
+  supportSending = true;
+  supportError = "";
+  refreshSupport();
+  try {
+    const thread = doc(db, "support_threads", uid);
+    const batch = writeBatch(db);
+    const preview = body.slice(0, 120);
+    if (sender === "member") {
+      batch.set(thread, {
+        uid,
+        name: String(currentMember?.name || currentUser?.displayName || currentUser?.email?.split("@")[0] || "Üye").slice(0, 80),
+        email: String(currentUser?.email || "").slice(0, 120),
+        last_text: preview,
+        last_sender: "member",
+        last_message_at: serverTimestamp(),
+        member_read_at: serverTimestamp(),
+      }, { merge: true });
+    } else {
+      batch.set(thread, {
+        last_text: preview,
+        last_sender: "admin",
+        last_message_at: serverTimestamp(),
+        admin_read_at: serverTimestamp(),
+      }, { merge: true });
+    }
+    batch.set(doc(collection(thread, "messages")), { sender, text: body.slice(0, 1000), created_at: serverTimestamp() });
+    await batch.commit();
+    supportDraft = "";
+  } catch {
+    supportError = "Mesaj gönderilemedi. Tekrar deneyin.";
+  } finally {
+    supportSending = false;
+    refreshSupport();
+  }
+}
+
+function scrollSupport() {
+  setTimeout(() => {
+    const box = document.querySelector(".sup-msgs");
+    if (box) box.scrollTop = box.scrollHeight;
+  }, 0);
+}
+
+function supportComposer(send) {
+  const ta = el("textarea", "sup-input");
+  ta.rows = 2;
+  ta.maxLength = 1000;
+  ta.placeholder = "Mesaj yazın";
+  ta.setAttribute("aria-label", "Mesaj");
+  ta.value = supportDraft;
+  ta.addEventListener("input", () => { supportDraft = ta.value; });
+  ta.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); send(ta.value); }
+  });
+  return el("div", "sup-compose",
+    ta,
+    btn(supportSending ? "Gönderiliyor…" : "Gönder", "btn primary", () => send(ta.value), { disabled: supportSending }));
+}
+
+function supportChat(list, me) {
+  return el("div", "sup-msgs", ...list.map((m) => el("div", m.sender === me ? "sup-item me" : "sup-item",
+    el("div", m.sender === me ? "sup-b sup-me" : "sup-b sup-them", m.text),
+    el("div", "sup-meta", supportTime(m.created_at)))));
+}
+
+function threadChat(t) {
+  return el("div", "sup-chat",
+    el("div", "sup-head",
+      btn("‹ Geri", "btn sm sup-back", clearSupportSel),
+      el("div", "sup-tx", el("div", "sup-name", t.name || t.email || t.uid), el("div", "sup-prev", t.email || ""))),
+    supportError ? el("div", "limit-alert", supportError) : null,
+    supportMsgs.length ? supportChat(supportMsgs, "admin") : el("p", "sup-empty", "Henüz mesaj yok."),
+    supportComposer((text) => sendSupport(t.uid, "admin", text)));
+}
+
+function formDetail(m) {
+  const ref = doc(db, "contact_messages", m.id);
+  const reply = el("a", "btn sm", "E-postayla yanıtla");
+  reply.href = `mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent("KENTER iletişim")}`;
+  return el("div", "sup-chat",
+    el("div", "sup-head",
+      btn("‹ Geri", "btn sm sup-back", clearSupportSel),
+      el("div", "sup-tx", el("div", "sup-name", m.name), el("div", "sup-prev", `${m.email} · ${supportTime(m.created_at)}`))),
+    el("p", "sup-note soft", "İletişim formundan gelen mesaj. Hesabı olmadığı için e-posta ile yanıtlanır."),
+    el("p", "msg-body sup-form-body", m.message),
+    el("div", "acc-actions sup-form-actions",
+      reply,
+      btn(m.read ? "Okunmadı yap" : "Okundu", "btn sm", () => changeMessage(() => updateDoc(ref, { read: !m.read }))),
+      messageDeleting === m.id
+        ? btn("Evet, sil", "btn sm danger", () => { supportSel = ""; return changeMessage(() => deleteDoc(ref)); })
+        : btn("Sil", "btn sm danger", () => { messageDeleting = m.id; draw(); })));
+}
+
+function supportRow(it) {
+  const isThread = it.kind === "thread";
+  const name = isThread ? it.t.name || it.t.email || it.t.uid : it.m.name;
+  const unread = isThread ? threadUnreadForAdmin(it.t) : !it.m.read;
+  const preview = isThread
+    ? `${it.t.last_sender === "admin" ? "Siz: " : ""}${it.t.last_text || ""}`
+    : `Form · ${it.m.message}`;
+  const when = supportTime(isThread ? it.t.last_message_at : it.m.created_at);
+  return btn(
+    [
+      el("span", "mini-avatar", initialsOf(name, isThread ? it.t.email : it.m.email)),
+      el("span", "sup-tx", el("span", unread ? "sup-name unread" : "sup-name", name), el("span", "sup-prev", preview)),
+      el("span", "sup-side", when, unread ? el("span", "sup-dot") : null),
+    ],
+    `sup-row${supportSel === it.key ? " is-sel" : ""}`,
+    () => selectSupport(it.key)
+  );
+}
+
+function renderSupportAdmin() {
+  const items = [
+    ...(supportThreads || []).map((t) => ({ kind: "thread", key: t.uid, t, ms: tms(t.last_message_at) })),
+    ...(messages || []).map((m) => ({ kind: "form", key: `form:${m.id}`, m, ms: tms(m.created_at) })),
+  ].sort((a, b) => b.ms - a.ms);
+  const loading = messages === null || supportThreads === null;
+  const sel = items.find((it) => it.key === supportSel);
+  const rows = items.map(supportRow);
+  const list = el("div", "sup-list",
+    messagesError || supportError ? el("div", "limit-alert", messagesError || supportError) : null,
+    loading && !messagesError ? el("p", "sup-empty", "Mesajlar yükleniyor…") : null,
+    ...rows,
+    !loading && !items.length ? el("p", "sup-empty", "Henüz mesaj yok.") : null);
+  let chat;
+  if (!sel) chat = el("div", "sup-chat", el("p", "sup-empty", "Bir konuşma seçin."));
+  else if (sel.kind === "form") chat = formDetail(sel.m);
+  else chat = threadChat(sel.t);
+  scrollSupport();
+  return el("div", `sup${supportSel ? " sup-open" : ""}`, list, chat);
+}
+
+function renderMemberSupport() {
+  scrollSupport();
+  return el("div", "sup-chat sup-member",
+    el("div", "sup-head",
+      btn("‹ Geri", "btn sm", () => { closeMemberSupport(); renderProfileContent(); }),
+      el("div", "sup-tx", el("div", "sup-name", "Destek"), el("div", "sup-prev", "KENTER ekibine yazın"))),
+    supportError ? el("div", "limit-alert", supportError) : null,
+    memberMsgs.length
+      ? supportChat(memberMsgs, "member")
+      : el("p", "sup-empty", "Merhaba! Sorunuzu yazın, en kısa sürede dönüş yapacağız."),
+    supportComposer((text) => sendSupport(currentUser.uid, "member", text)));
+}
+
+function supportSection() {
+  const unread = Boolean(memberThread && threadUnreadForMember(memberThread));
+  return pfSection("Destek", btn(
+    [el("span", "", "KENTER ekibine yaz"), unread ? el("span", "sup-dot") : null, el("span", "pf-chev", "›")],
+    "pf-row",
+    openMemberSupport
+  ));
 }
 
 async function changeMessage(write) {
@@ -4231,36 +4529,7 @@ async function changeMessage(write) {
     messagesError = "İşlem yapılamadı.";
   }
   messageDeleting = "";
-  await loadMessages();
-}
-
-function renderAdminMessages() {
-  if (messagesError) {
-    return el("div", "limit-alert", messagesError, btn("Tekrar dene", "btn sm", () => { messagesError = ""; loadMessages(); }));
-  }
-  if (messages === null) return el("div", "card coupon", el("p", "soft", "Mesajlar yükleniyor…"));
-  if (!messages.length) return el("div", "card coupon", el("p", "soft", "Henüz mesaj yok."));
-  return el("div", "card coupon", ...messages.map((m) => {
-    const ref = doc(db, "contact_messages", m.id);
-    const reply = el("a", "btn sm", "E-postayla yanıtla");
-    reply.href = `mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent("KENTER iletişim")}`;
-    const when = m.created_at?.toDate().toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" }) || "";
-    return el("div", "msg",
-      el("div", "row",
-        el("b", "", m.name),
-        m.read ? null : el("span", "badge accent", "Yeni"),
-        el("span", "soft", `${m.email} · ${when}`)
-      ),
-      el("p", "msg-body", m.message),
-      el("div", "acc-actions",
-        reply,
-        btn(m.read ? "Okunmadı yap" : "Okundu", "btn sm", () => changeMessage(() => updateDoc(ref, { read: !m.read }))),
-        messageDeleting === m.id
-          ? btn("Evet, sil", "btn sm danger", () => changeMessage(() => deleteDoc(ref)))
-          : btn("Sil", "btn sm danger", () => { messageDeleting = m.id; draw(); })
-      )
-    );
-  }));
+  refreshSupport();
 }
 
 let accounts = null;
@@ -4377,8 +4646,7 @@ function renderAdminTab() {
   const tEl = renderToast();
   if (tEl) parts.push(tEl);
 
-  if (messages === null && !messagesLoading && !messagesError) loadMessages();
-  const unread = (messages || []).filter((m) => !m.read).length;
+  const unread = adminUnreadCount();
 
   parts.push(
     el("div", "seg-switch",
@@ -4388,12 +4656,12 @@ function renderAdminTab() {
         if (!adminKarne.loaded && !adminKarne.loading) loadGlobalKarne();
         else draw();
       }, { "aria-pressed": adminView === "karne" }),
-      btn(unread ? `Mesajlar (${unread})` : "Mesajlar", "", () => { adminView = "messages"; loadMessages(); draw(); }, { "aria-pressed": adminView === "messages" })
+      btn(unread ? `Mesajlar (${unread})` : "Mesajlar", "", () => { adminView = "messages"; draw(); }, { "aria-pressed": adminView === "messages" })
     )
   );
 
   if (adminView === "messages") {
-    parts.push(renderAdminMessages());
+    parts.push(renderSupportAdmin());
     return parts;
   }
 

@@ -528,6 +528,70 @@ service cloud.firestore {
       allow create: if false;
     }
 
+    // Destek konuşmaları: her üyenin tek konuşması. Üye kendi konuşmasını, yönetici tümünü okur.
+    function supportThreadOk(d) {
+      return d.keys().hasOnly(['uid', 'name', 'email', 'last_text', 'last_sender', 'last_message_at', 'member_read_at', 'admin_read_at'])
+        && d.keys().hasAll(['uid', 'name', 'email', 'last_text', 'last_sender', 'last_message_at'])
+        && d.uid is string
+        && isValidString(d.name, 0, 80)
+        && (d.email == '' || isValidMemberEmail(d.email))
+        && isValidString(d.last_text, 1, 120)
+        && d.last_sender in ['member', 'admin']
+        && d.last_message_at is timestamp
+        && (!('member_read_at' in d) || d.member_read_at is timestamp)
+        && (!('admin_read_at' in d) || d.admin_read_at is timestamp);
+    }
+
+    function supportCreateOk(uid, d) {
+      return supportThreadOk(d) && d.uid == uid
+        && d.last_sender == 'member'
+        && d.last_message_at == request.time
+        && d.member_read_at == request.time
+        && !('admin_read_at' in d);
+    }
+
+    function supportMemberWriteOk(uid, d, e) {
+      return supportThreadOk(d) && d.uid == uid
+        && d.get('admin_read_at', null) == e.get('admin_read_at', null)
+        && (
+          (d.last_sender == e.last_sender && d.last_message_at == e.last_message_at && d.last_text == e.last_text && d.member_read_at == request.time)
+          || (d.last_sender == 'member' && d.last_message_at == request.time && d.member_read_at == request.time)
+        );
+    }
+
+    function supportAdminWriteOk(uid, d, e) {
+      return supportThreadOk(d) && d.uid == uid
+        && d.get('member_read_at', null) == e.get('member_read_at', null)
+        && (
+          (d.last_sender == e.last_sender && d.last_message_at == e.last_message_at && d.last_text == e.last_text && d.admin_read_at == request.time)
+          || (d.last_sender == 'admin' && d.last_message_at == request.time && d.admin_read_at == request.time)
+        );
+    }
+
+    function supportMsgOk(d) {
+      return d.keys().hasOnly(['sender', 'text', 'created_at'])
+        && d.keys().hasAll(['sender', 'text', 'created_at'])
+        && d.sender in ['member', 'admin']
+        && isValidString(d.text, 1, 1000)
+        && d.created_at == request.time;
+    }
+
+    match /support_threads/{uid} {
+      allow read: if isOwner(uid) || isActiveAdmin();
+      allow create: if isOwner(uid) && supportCreateOk(uid, request.resource.data);
+      allow update: if (isOwner(uid) && supportMemberWriteOk(uid, request.resource.data, resource.data))
+        || (isActiveAdmin() && supportAdminWriteOk(uid, request.resource.data, resource.data));
+      allow delete: if false;
+    }
+
+    match /support_threads/{uid}/messages/{msgId} {
+      allow read: if isOwner(uid) || isActiveAdmin();
+      allow create: if supportMsgOk(request.resource.data)
+        && ((isOwner(uid) && request.resource.data.sender == 'member')
+          || (isActiveAdmin() && request.resource.data.sender == 'admin'));
+      allow update, delete: if false;
+    }
+
     match /members/{uid} {
       allow get: if isOwner(uid) || isActiveAdmin();
       allow list: if isActiveAdmin();

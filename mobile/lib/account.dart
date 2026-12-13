@@ -253,13 +253,11 @@ class _AccountPageState extends State<AccountPage> {
       icon: const Icon(Icons.account_circle_outlined),
       label: const Text('Google ile devam et'),
     ),
-    // Apple girişi yalnız iPhone'da: Android için Apple hizmet kimliği tanımlı değil.
-    if (defaultTargetPlatform == TargetPlatform.iOS)
-      OutlinedButton.icon(
-        onPressed: _busy ? null : () => _social(apple: true),
-        icon: const Icon(Icons.apple),
-        label: const Text('Apple ile devam et'),
-      ),
+    OutlinedButton.icon(
+      onPressed: _busy ? null : () => _social(apple: true),
+      icon: const Icon(Icons.apple),
+      label: const Text('Apple ile devam et'),
+    ),
     const Padding(
       padding: EdgeInsets.symmetric(vertical: 12),
       child: Text('veya e-posta ile', textAlign: TextAlign.center),

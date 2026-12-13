@@ -151,6 +151,8 @@ let toastTimer = null;
 let pendingDeleteId = null;
 
 const openRaces = new Set();
+const wide = matchMedia("(min-width:900px)");
+let selectedRaceId = null;
 
 const adminFormState = {
   email: "",
@@ -1942,8 +1944,7 @@ function raceChip(r) {
   return el("span", wins ? "chip done" : "chip", decided.length ? `${wins}/${decided.length} tuttu` : "bitti");
 }
 
-function raceCard(r, oppMap = null) {
-  const eff = effectiveRace(r);
+function raceTitle(eff, oppMap) {
   const opp = oppMap ? oppMap.get(eff.id) : null;
   const unlocked = isRaceUnlocked(eff);
   const tagEl = eff.is_sample
@@ -1957,18 +1958,55 @@ function raceCard(r, oppMap = null) {
           : !unlocked && eff.value_count > 0
             ? el("span", "tag-star early", `${eff.value_count} DEĞER`)
             : null;
-  const titleEl = el(
+  return el(
     "span",
     "race-title",
     (eff.live || []).length ? el("span", "dot-live") : null,
     el("span", "", `${eff.post || "--:--"} · ${raceName(eff)}`),
     tagEl
   );
-  const d = el("details", "card", el("summary", "", titleEl, raceChip(eff)), el("div", "body", ...raceBody(eff)));
+}
+
+function raceCard(r, oppMap = null) {
+  const eff = effectiveRace(r);
+  const d = el("details", "card", el("summary", "", raceTitle(eff, oppMap), raceChip(eff)), el("div", "body", ...raceBody(eff)));
   d.dataset.start = eff.post || "";
   d.open = openRaces.has(eff.id);
   d.addEventListener("toggle", () => (d.open ? openRaces.add(eff.id) : openRaces.delete(eff.id)));
   return d;
+}
+
+// Yeniden çizimde sağ panelin kaydırma yeri korunur; başka öğe seçilince başa döner.
+let paneScroll = null;
+function splitView(items, pane, key) {
+  pane.classList.add("md-pane");
+  pane.dataset.key = key;
+  const keep = paneScroll?.key === String(key) ? paneScroll.top : 0;
+  if (keep) queueMicrotask(() => { pane.scrollTop = keep; });
+  return el("div", "md", el("div", "md-list", ...items), pane);
+}
+
+function listItem(selected, onPick, ...children) {
+  const b = el("button", "card md-item", ...children);
+  b.type = "button";
+  b.setAttribute("aria-pressed", String(selected));
+  b.addEventListener("click", () => { onPick(); draw(); updateTimers(); });
+  return b;
+}
+
+function renderRaceSplit(races, oppMap) {
+  const nextId = nextRace()?.id;
+  const sel = races.find((r) => r.id === selectedRaceId) || races.find((r) => r.id === nextId) || races[0];
+  const items = races.map((r) => {
+    const b = listItem(r === sel, () => { selectedRaceId = r.id; }, raceTitle(r, oppMap), raceChip(r));
+    b.dataset.start = r.post || "";
+    return b;
+  });
+  const pane = el("div", "card",
+    el("div", "md-title", raceTitle(sel, oppMap), raceChip(sel)),
+    el("div", "body", ...raceBody(sel))
+  );
+  return splitView(items, pane, sel.id);
 }
 
 function renderValueShowcase(opps) {
@@ -3986,7 +4024,7 @@ function renderAdminGlobalKarne() {
     return out;
   }
 
-  const cards = sorted.map((r, idx) => {
+  const cardFor = (r, idx) => {
     const m = r.member;
     const mName = m.name || displayUsername(m.email);
     const rHit = r.hitRate == null ? "—" : `%${Math.round(r.hitRate)}`;
@@ -3995,7 +4033,7 @@ function renderAdminGlobalKarne() {
     const rRoiCls = r.roi == null ? "" : (r.roi > 0 ? "res win" : r.roi < 0 ? "res lose" : "");
     const rankCls = r.n ? (r.net > 0 ? "gk-rank win" : r.net < 0 ? "gk-rank lose" : "gk-rank") : "gk-rank";
     const balTxt = r.wallet.unlimited ? "Sınırsız kasa" : `Kalan kasa: ${whole.format(r.wallet.balance ?? 0)} TL`;
-    const isExpanded = adminKarne.expandedUid === r.uid;
+    const isExpanded = wide.matches || adminKarne.expandedUid === r.uid;
 
     const card = el("div", "card coupon",
       el("div", "top",
@@ -4020,7 +4058,7 @@ function renderAdminGlobalKarne() {
         el("div", "persona-stat", el("div", "k", "Kâr % (ROI)"), el("div", `v ${rRoiCls}`, rRoi))
       ),
       el("div", "row section-wrap",
-        btn(
+        wide.matches ? null : btn(
           isExpanded ? "Detayı Gizle" : `Detay / Kuponlar (${r.coupons.length})`,
           "btn sm",
           () => { adminKarne.expandedUid = isExpanded ? null : r.uid; draw(); },
@@ -4029,7 +4067,7 @@ function renderAdminGlobalKarne() {
         btn("Kasa / Limit", "btn sm", () => openWalletModal(m))
       )
     );
-    card.id = `gk-row-${r.uid}`;
+    if (!wide.matches) card.id = `gk-row-${r.uid}`;
 
     if (isExpanded) {
       const det = el("div", "gk-detail");
@@ -4072,12 +4110,29 @@ function renderAdminGlobalKarne() {
       card.append(det);
     }
     return card;
-  });
+  };
+
+  const memberSplit = () => {
+    const at = Math.max(0, sorted.findIndex((r) => r.uid === adminKarne.expandedUid));
+    const items = sorted.map((r, idx) => {
+      const b = listItem(idx === at, () => { adminKarne.expandedUid = r.uid; },
+        el("span", "race-title",
+          el("span", r.n && r.net ? (r.net > 0 ? "gk-rank win" : "gk-rank lose") : "gk-rank", `#${idx + 1}`),
+          el("b", "", r.member.name || displayUsername(r.member.email))
+        ),
+        el("span", r.n ? (r.net > 0 ? "res win" : r.net < 0 ? "res lose" : "res") : "soft",
+          r.n ? signed(r.net) : (r.wait ? `${r.wait} bekliyor` : "Oynamadı"))
+      );
+      b.id = `gk-row-${r.uid}`;
+      return b;
+    });
+    return splitView(items, cardFor(sorted[at], at), sorted[at].uid);
+  };
 
   out.push(
     el("div", "section-wrap",
       el("div", "group", `ÜYE SIRALAMASI (${sorted.length})`),
-      el("div", "grid-2", ...cards)
+      wide.matches ? memberSplit() : el("div", "grid-2", ...sorted.map(cardFor))
     )
   );
   return out;
@@ -4386,7 +4441,11 @@ function updateStatusLine() {
     (failed ? " · Bağlantı sorunu, tekrar denenecek" : "");
 }
 
+wide.addEventListener("change", () => { draw(); updateTimers(); });
+
 function draw() {
+  const pane = appEl.querySelector(".md-pane");
+  paneScroll = pane ? { key: pane.dataset.key, top: pane.scrollTop } : null;
   appEl.replaceChildren();
   updateHeaderControls();
   if (!data) {
@@ -4433,7 +4492,7 @@ function draw() {
             el("div", "soft", `Sıradaki koşu · ${next.post} · ${raceName(next)}`),
             timer(next.post, "count")
           ),
-          ...raceBody(next)
+          ...(wide.matches && racesCity === "all" && racesFilter === "all" ? [] : raceBody(next))
         ));
       } else {
         appEl.append(el("div", "banner", "Bugün başlayacak koşu kalmadı."));
@@ -4481,10 +4540,9 @@ function draw() {
       if (hideFinishedRaces && ((r.result || []).length || (data?.date && isCouponClosed(data.date, r.post)))) return false;
       return true;
     });
-    const cards = visible.map((r) => raceCard(r, oppMap));
     content.append(
-      cards.length
-        ? el("div", "grid-2", ...cards)
+      visible.length
+        ? (wide.matches ? renderRaceSplit(visible, oppMap) : el("div", "grid-2", ...visible.map((r) => raceCard(r, oppMap))))
         : el("div", "card coupon soft",
             racesFilter === "value"
               ? "Bu filtrede değer fırsatı çıkan koşu yok."

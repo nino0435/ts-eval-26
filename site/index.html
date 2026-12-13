@@ -870,6 +870,16 @@ footer{
 [hidden]{display:none !important}
 div.r-row{flex-wrap:wrap}              /* at detayı her genişlikte satırın altına insin */
 div.r-row .r-meta{white-space:normal}   /* telefonda takı ve galop kesilmesin */
+
+/* Geniş ekran: solda liste, sağda sabit ayrıntı paneli */
+.md{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:14px;align-items:start}
+.md-list{display:flex;flex-direction:column;gap:8px;min-width:0}
+.md-item{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:54px;padding:10px 15px;text-align:left;cursor:pointer}
+.md-item:hover{background:var(--card-subtle)}
+.md-item[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.md-item.started{color:var(--soft)}
+.md .md-pane{position:sticky;top:140px;max-height:calc(100vh - 156px);overflow-y:auto;margin:0}
+.md-title{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 15px 6px}
 </style>
 </head>
 <body>

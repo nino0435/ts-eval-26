@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İletişim · KENTER</title>
+<link rel="icon" href="favicon.png">
+<style>
+:root{color-scheme:light dark;--bg:#f2f1ec;--card:#fff;--ink:#1c1b17;--soft:#66635a;--accent:#0f7a47;--on-accent:#fff;--line:#dedbd2;--lose:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1210;--card:#171c19;--ink:#eef3ef;--soft:#94a399;--accent:#63c28a;--on-accent:#0f1210;--line:#25302a;--lose:#f2877e}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+article{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+h1{font-size:1.35rem;margin:0 0 4px}
+a{color:var(--accent)}.soft{color:var(--soft);font-size:.86rem}
+label{display:block;font-weight:650;font-size:.9rem;margin:14px 0 4px}
+input,textarea{box-sizing:border-box;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+input:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+textarea{min-height:140px;resize:vertical}
+button{margin-top:16px;min-height:44px;padding:0 22px;border:0;border-radius:10px;background:var(--accent);color:var(--on-accent);font:inherit;font-weight:750;cursor:pointer}
+button:disabled{opacity:.6;cursor:default}
+.trap{position:absolute;left:-10000px}
+#status{margin:12px 0 0;font-weight:650}
+#status.error{color:var(--lose)}
+</style>
+</head>
+<body>
+<main>
+<p><a href="./">← KENTER’e dön</a> · <a href="kilavuz.html">Kullanım Kılavuzu</a> · <a href="gizlilik.html">Gizlilik Politikası</a> · <a href="kosullar.html">Kullanım Koşulları</a></p>
+<article>
+<h1>İletişim</h1>
+<div class="soft">Sorunuzu, önerinizi ya da hesap talebinizi yazın; yanıtı e-posta adresinize göndeririz.</div>
+<form id="form">
+<label for="name">Adınız</label>
+<input id="name" name="name" autocomplete="name" minlength="2" maxlength="80" required>
+<label for="email">E-posta adresiniz</label>
+<input id="email" name="email" type="email" autocomplete="email" maxlength="120" required>
+<label for="message">Mesajınız</label>
+<textarea id="message" name="message" minlength="10" maxlength="2000" required></textarea>
+<div class="trap" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>
+<button type="submit" id="send">Gönder</button>
+<p class="soft">Bilgileriniz yalnız size yanıt vermek için kullanılır. <a href="gizlilik.html">Gizlilik Politikası</a></p>
+</form>
+<p id="status" role="status" aria-live="polite"></p>
+</article>
+</main>
+<script type="module">
+const URL_SEND = "https://europe-west1-ganyan-kupon.cloudfunctions.net/sendContactMessage";
+const form = document.getElementById("form");
+const status = document.getElementById("status");
+const send = document.getElementById("send");
+
+form.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  send.disabled = true;
+  status.className = "";
+  status.textContent = "Gönderiliyor…";
+  try {
+    const res = await fetch(URL_SEND, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ data: Object.fromEntries(new FormData(form)) }),
+    });
+    const body = await res.json();
+    if (!res.ok || body.error) {
+      const known = ["INVALID_ARGUMENT", "RESOURCE_EXHAUSTED"].includes(body.error?.status);
+      throw new Error(known ? body.error.message : "");
+    }
+    form.hidden = true;
+    status.textContent = "Mesajınız iletildi. Teşekkür ederiz.";
+  } catch (error) {
+    status.className = "error";
+    status.textContent = error.message && !(error instanceof TypeError) && !(error instanceof SyntaxError)
+      ? error.message : "Mesaj gönderilemedi. Lütfen biraz sonra tekrar deneyin.";
+    send.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

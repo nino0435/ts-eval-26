@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
@@ -13,6 +14,7 @@ import {
   timingSafeSecretMatch,
   verifyAdMobEcdsaSignature,
 } from "./unlock_logic.js";
+import { checkRate, parseContact } from "./contact_logic.js";
 
 initializeApp();
 const db = getFirestore();
@@ -177,6 +179,38 @@ export const deleteMyAccount = onCall(
     await db.doc(`user_profiles/${uid}`).delete();
     await db.doc(`entitlements/${uid}`).delete();
     await auth.deleteUser(uid);
+    return { ok: true };
+  }
+);
+
+/** İletişim formu (giriş gerektirmez). Mesajları yalnız yönetici okur. */
+export const sendContactMessage = onCall(
+  { region: REGION, maxInstances: MAX_INSTANCES },
+  async (request) => {
+    // Gizli "website" alanını yalnız otomatik doldurucular yazar: sessizce yut.
+    if (request.data?.website) return { ok: true };
+    const { value, error } = parseContact(request.data);
+    if (error) throw new HttpsError("invalid-argument", error);
+
+    // X-Forwarded-For'un son girdisini Google ekler; öncekileri gönderen uydurabilir.
+    const ip = String(request.rawRequest?.headers["x-forwarded-for"] || request.rawRequest?.ip || "")
+      .split(",").pop().trim();
+    const key = createHash("sha256").update(ip).digest("hex").slice(0, 16);
+    const limitRef = db.doc("contact_limits/recent");
+    const allowed = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(limitRef);
+      const rate = checkRate(snap.data()?.entries, key, Date.now());
+      tx.set(limitRef, { entries: rate.recent });
+      if (rate.allowed) {
+        tx.create(db.collection("contact_messages").doc(), {
+          ...value,
+          read: false,
+          created_at: FieldValue.serverTimestamp(),
+        });
+      }
+      return rate.allowed;
+    });
+    if (!allowed) throw new HttpsError("resource-exhausted", "Çok fazla mesaj gönderildi. Lütfen daha sonra tekrar deneyin.");
     return { ok: true };
   }
 );

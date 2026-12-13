@@ -519,6 +519,15 @@ service cloud.firestore {
         && request.resource.data.phone.matches('^[0-9]{10,15}$');
     }
 
+    // İletişim formu mesajları: yalnız sunucu yazar, yalnız yönetici okur, okundu işaretler ve siler.
+    match /contact_messages/{id} {
+      allow read, delete: if isActiveAdmin();
+      allow update: if isActiveAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+        && request.resource.data.read is bool;
+      allow create: if false;
+    }
+
     match /members/{uid} {
       allow get: if isOwner(uid) || isActiveAdmin();
       allow list: if isActiveAdmin();

@@ -108,7 +108,11 @@ let racesCity = "all";           // "all" | city
 let hideFinishedRaces = false;
 let readyKind = "altili";        // "altili" | "multi"
 let readyCity = "all";           // "all" | city
-let adminView = "members";       // "members" | "karne"
+let adminView = "members";       // "members" | "karne" | "messages"
+let messages = null;             // iletişim formu mesajları (yalnız yönetici okur)
+let messagesLoading = false;
+let messagesError = "";
+let messageDeleting = "";        // silme onayı bekleyen mesaj
 const adminKarne = {
   loaded: false,
   loading: false,
@@ -123,6 +127,8 @@ const adminKarne = {
 };
 function resetAdminKarne() {
   adminView = "members";
+  messages = null;
+  messagesError = "";
   if (karneView === "global") karneView = "my";
   adminKarne.loaded = false;
   adminKarne.loading = false;
@@ -4183,6 +4189,60 @@ function renderAdminGlobalKarne() {
 }
 
 // ---------------------------------------------------------------- tüm hesaplar (yalnız admin)
+async function loadMessages() {
+  if (messagesLoading) return;
+  messagesLoading = true;
+  try {
+    const snap = await getDocs(query(collection(db, "contact_messages"), orderBy("created_at", "desc"), limit(200)));
+    messages = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    messagesError = "";
+  } catch {
+    messagesError = "Mesajlar alınamadı.";
+  }
+  messagesLoading = false;
+  draw();
+}
+
+async function changeMessage(write) {
+  try {
+    await write();
+    messagesError = "";
+  } catch {
+    messagesError = "İşlem yapılamadı.";
+  }
+  messageDeleting = "";
+  await loadMessages();
+}
+
+function renderAdminMessages() {
+  if (messagesError) {
+    return el("div", "limit-alert", messagesError, btn("Tekrar dene", "btn sm", () => { messagesError = ""; loadMessages(); }));
+  }
+  if (messages === null) return el("div", "card coupon", el("p", "soft", "Mesajlar yükleniyor…"));
+  if (!messages.length) return el("div", "card coupon", el("p", "soft", "Henüz mesaj yok."));
+  return el("div", "card coupon", ...messages.map((m) => {
+    const ref = doc(db, "contact_messages", m.id);
+    const reply = el("a", "btn sm", "E-postayla yanıtla");
+    reply.href = `mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent("KENTER iletişim")}`;
+    const when = m.created_at?.toDate().toLocaleString("tr-TR", { dateStyle: "short", timeStyle: "short" }) || "";
+    return el("div", "msg",
+      el("div", "row",
+        el("b", "", m.name),
+        m.read ? null : el("span", "badge accent", "Yeni"),
+        el("span", "soft", `${m.email} · ${when}`)
+      ),
+      el("p", "msg-body", m.message),
+      el("div", "acc-actions",
+        reply,
+        btn(m.read ? "Okunmadı yap" : "Okundu", "btn sm", () => changeMessage(() => updateDoc(ref, { read: !m.read }))),
+        messageDeleting === m.id
+          ? btn("Evet, sil", "btn sm danger", () => changeMessage(() => deleteDoc(ref)))
+          : btn("Sil", "btn sm danger", () => { messageDeleting = m.id; draw(); })
+      )
+    );
+  }));
+}
+
 let accounts = null;
 let accountsLoading = false;
 let accountsError = "";
@@ -4297,6 +4357,9 @@ function renderAdminTab() {
   const tEl = renderToast();
   if (tEl) parts.push(tEl);
 
+  if (messages === null && !messagesLoading && !messagesError) loadMessages();
+  const unread = (messages || []).filter((m) => !m.read).length;
+
   parts.push(
     el("div", "seg-switch",
       btn("Hesap Yönetimi", "", () => { adminView = "members"; draw(); }, { "aria-pressed": adminView === "members" }),
@@ -4304,9 +4367,15 @@ function renderAdminTab() {
         adminView = "karne";
         if (!adminKarne.loaded && !adminKarne.loading) loadGlobalKarne();
         else draw();
-      }, { "aria-pressed": adminView === "karne" })
+      }, { "aria-pressed": adminView === "karne" }),
+      btn(unread ? `Mesajlar (${unread})` : "Mesajlar", "", () => { adminView = "messages"; loadMessages(); draw(); }, { "aria-pressed": adminView === "messages" })
     )
   );
+
+  if (adminView === "messages") {
+    parts.push(renderAdminMessages());
+    return parts;
+  }
 
   if (adminView === "karne") {
     parts.push(...renderAdminGlobalKarne());

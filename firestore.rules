@@ -510,6 +510,15 @@ service cloud.firestore {
     // active admins may list, get, create other members, update other members
     // (email & createdAt immutable), and update their own wallet/limits/name
     // without risking self-lockout or self-demotion. Hard deletion is Admin-SDK-only.
+    // Elle açılan üyelerin isteğe bağlı telefonu: yalnız yönetici görür ve yazar.
+    match /member_contacts/{uid} {
+      allow get, delete: if isActiveAdmin();
+      allow create, update: if isActiveAdmin()
+        && request.resource.data.keys().hasOnly(['phone'])
+        && request.resource.data.phone is string
+        && request.resource.data.phone.matches('^[0-9]{10,15}$');
+    }
+
     match /members/{uid} {
       allow get: if isOwner(uid) || isActiveAdmin();
       allow list: if isActiveAdmin();

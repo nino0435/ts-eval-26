@@ -641,6 +641,15 @@ const passwordCurrent = document.getElementById("password-current");
 const passwordNew = document.getElementById("password-new");
 const passwordSubmit = document.getElementById("password-submit");
 const passwordError = document.getElementById("password-error");
+const passwordPhone = document.getElementById("password-phone");
+let savedPhone = "";
+
+// WhatsApp ülke koduyla yalnız rakam ister: 0532… ve 532… Türkiye numarası sayılır.
+function waPhone(raw) {
+  const d = raw.replace(/\D/g, "");
+  if (d.length === 11 && d.startsWith("0")) return `9${d}`;
+  return d.length === 10 && d.startsWith("5") ? `90${d}` : d;
+}
 const passwordShare = document.getElementById("password-share");
 const passwordMessage = document.getElementById("password-message");
 const deleteDialog = document.getElementById("delete-dialog");
@@ -988,6 +997,15 @@ function openPasswordDialog(member = null) {
   passwordForm.hidden = false;
   passwordShare.hidden = true;
   document.getElementById("password-copy").textContent = "Kopyala";
+  document.getElementById("password-phone-field").hidden = !member;
+  savedPhone = "";
+  if (member) {
+    getDoc(doc(db, "member_contacts", member.uid)).then((snap) => {
+      if (passwordTarget !== member || !snap.exists()) return;
+      savedPhone = snap.data().phone;
+      if (!passwordPhone.value) passwordPhone.value = savedPhone;
+    }).catch(() => {});
+  }
   passwordDialog.showModal();
 }
 
@@ -1003,15 +1021,25 @@ async function savePassword(e) {
     passwordError.textContent = "Yeni şifre en az 8 karakter olmalı.";
     return;
   }
+  const phone = passwordTarget ? waPhone(passwordPhone.value) : "";
+  if (passwordTarget && passwordPhone.value.trim() && !/^[0-9]{10,15}$/.test(phone)) {
+    passwordError.textContent = "Telefon numarası eksik ya da hatalı.";
+    return;
+  }
   passwordSubmit.disabled = true;
   try {
     if (passwordTarget) {
+      if (phone !== savedPhone) {
+        const ref = doc(db, "member_contacts", passwordTarget.uid);
+        await (phone ? setDoc(ref, { phone }) : deleteDoc(ref));
+        savedPhone = phone;
+      }
       await httpsCallable(functions, "setMemberPassword")({ uid: passwordTarget.uid, password: next });
       // Sistem bir şey göndermez; yönetici hazır metni kendisi iletir.
       const message = `KENTER giriş bilgileriniz\nAdres: ${displayUsername(passwordTarget.email)}\nŞifre: ${next}\n` +
         `Giriş: ${location.origin}\nGirdikten sonra profilinizden şifrenizi değiştirin.`;
       passwordMessage.textContent = message;
-      document.getElementById("password-whatsapp").href = `https://wa.me/?text=${encodeURIComponent(message)}`;
+      document.getElementById("password-whatsapp").href = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
       document.getElementById("password-who").textContent = "Yeni şifre kaydedildi. Kişiye siz iletin:";
       passwordForm.hidden = true;
       passwordShare.hidden = false;

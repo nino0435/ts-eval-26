@@ -277,6 +277,7 @@ export const adminDeleteAccount = onCall(
     await db.doc(`user_profiles/${target}`).delete();
     await db.doc(`entitlements/${target}`).delete();
     await db.doc(`members/${target}`).delete();
+    await db.doc(`member_contacts/${target}`).delete();
     await auth.deleteUser(target);
     return { ok: true };
   }

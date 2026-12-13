@@ -990,6 +990,10 @@ div.r-row .r-meta{white-space:normal}   /* telefonda takı ve galop kesilmesin *
   </div>
   <p id="password-who" class="soft" style="margin:0 0 12px"></p>
   <form id="password-form" method="post" novalidate>
+    <div class="field" id="password-phone-field" hidden>
+      <label for="password-phone">Telefon (isteğe bağlı, WhatsApp için)</label>
+      <input class="input" type="tel" id="password-phone" autocomplete="off" placeholder="05xx xxx xx xx">
+    </div>
     <div class="field" id="password-current-field">
       <label for="password-current">Mevcut şifre</label>
       <input class="input" type="password" id="password-current" autocomplete="current-password">

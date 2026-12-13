@@ -21,6 +21,13 @@ HttpsCallable _fn(String name) => FirebaseFunctions.instanceFor(region: 'europe-
 
 String _shown(String email) => email.replaceFirst('@ganyan.uye', '');
 
+/// WhatsApp ülke koduyla yalnız rakam ister: 0532… ve 532… Türkiye numarası sayılır.
+String _waPhone(String raw) {
+  final d = raw.replaceAll(RegExp(r'\D'), '');
+  if (d.length == 11 && d.startsWith('0')) return '9$d';
+  return d.length == 10 && d.startsWith('5') ? '90$d' : d;
+}
+
 class _AdminScreenState extends State<AdminScreen> {
   List<_Account> _accounts = [];
   bool _busy = true;
@@ -89,7 +96,7 @@ class _AdminScreenState extends State<AdminScreen> {
 
   Future<void> _delete(_Account a) async {
     final word = (a.email.isEmpty ? a.uid : a.email).split('@').first.toLowerCase();
-    final typed = await showDialog<String>(
+    final typed = (await showDialog<List<String>>(
       context: context,
       builder: (_) => _TextDialog(
         title: 'Hesabı sil',
@@ -98,7 +105,7 @@ class _AdminScreenState extends State<AdminScreen> {
         label: 'Onaylamak için “$word” yazın',
         action: 'Kalıcı olarak sil',
       ),
-    );
+    ))?.first;
     if (typed == null || !mounted) return;
     if (typed.trim().toLowerCase() != word) {
       setState(() => _error = 'Yazdığınız ad eşleşmiyor; hesap silinmedi.');
@@ -108,22 +115,36 @@ class _AdminScreenState extends State<AdminScreen> {
   }
 
   Future<void> _password(_Account a) async {
-    final password = await showDialog<String>(
+    final contact = FirebaseFirestore.instance.doc('member_contacts/${a.uid}');
+    var saved = '';
+    try {
+      saved = (await contact.get()).data()?['phone'] as String? ?? '';
+    } catch (_) {}
+    if (!mounted) return;
+    final input = await showDialog<List<String>>(
       context: context,
       builder: (_) => _TextDialog(
+        phone: saved,
         title: 'Yeni şifre ver',
         text: '${a.name} için yeni şifre. Kendisine siz iletin.',
         label: 'Yeni şifre (en az 8 karakter)',
         action: 'Kaydet',
       ),
     );
-    if (password == null || !mounted) return;
-    var saved = false;
+    if (input == null || !mounted) return;
+    final password = input[0];
+    final phone = _waPhone(input[1]);
+    if (input[1].trim().isNotEmpty && !RegExp(r'^[0-9]{10,15}$').hasMatch(phone)) {
+      setState(() => _error = 'Telefon numarası eksik ya da hatalı.');
+      return;
+    }
+    var done = false;
     await _run(() async {
+      if (phone != saved) await (phone.isEmpty ? contact.delete() : contact.set({'phone': phone}));
       await _fn('setMemberPassword').call({'uid': a.uid, 'password': password});
-      saved = true;
+      done = true;
     });
-    if (!saved || !mounted) return;
+    if (!done || !mounted) return;
     // Sistem bir şey göndermez; yönetici hazır metni kendisi iletir.
     final message =
         'KENTER giriş bilgileriniz\nAdres: ${_shown(a.email)}\nŞifre: $password\n'
@@ -140,7 +161,7 @@ class _AdminScreenState extends State<AdminScreen> {
           ),
           FilledButton(
             onPressed: () => launchUrl(
-              Uri.parse('https://wa.me/?text=${Uri.encodeComponent(message)}'),
+              Uri.parse('https://wa.me/$phone?text=${Uri.encodeComponent(message)}'),
               mode: LaunchMode.externalApplication,
             ),
             child: const Text('WhatsApp ile gönder'),
@@ -234,11 +255,12 @@ class _AdminScreenState extends State<AdminScreen> {
   }
 }
 
-/// Tek metin alanlı onay penceresi; yazılan metni döndürür.
+/// Onay penceresi; [yazılan metin, telefon] döndürür. Telefon alanı yalnız [phone] verilirse görünür.
 class _TextDialog extends StatefulWidget {
-  const _TextDialog({required this.title, required this.text, required this.label, required this.action});
+  const _TextDialog({required this.title, required this.text, required this.label, required this.action, this.phone});
 
   final String title, text, label, action;
+  final String? phone;
 
   @override
   State<_TextDialog> createState() => _TextDialogState();
@@ -246,9 +268,11 @@ class _TextDialog extends StatefulWidget {
 
 class _TextDialogState extends State<_TextDialog> {
   final _input = TextEditingController();
+  late final _phone = TextEditingController(text: widget.phone);
 
   @override
   void dispose() {
+    _phone.dispose();
     _input.dispose();
     super.dispose();
   }
@@ -262,6 +286,14 @@ class _TextDialogState extends State<_TextDialog> {
         children: [
           Text(widget.text),
           const SizedBox(height: 12),
+          if (widget.phone != null) ...[
+            TextField(
+              controller: _phone,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(labelText: 'Telefon (isteğe bağlı)', border: OutlineInputBorder()),
+            ),
+            const SizedBox(height: 12),
+          ],
           TextField(
             controller: _input,
             autocorrect: false,
@@ -271,7 +303,7 @@ class _TextDialogState extends State<_TextDialog> {
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Vazgeç')),
-        FilledButton(onPressed: () => Navigator.pop(context, _input.text), child: Text(widget.action)),
+        FilledButton(onPressed: () => Navigator.pop(context, [_input.text, _phone.text]), child: Text(widget.action)),
       ],
     );
   }

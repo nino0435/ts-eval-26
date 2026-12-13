@@ -194,6 +194,7 @@ jobs:
             python -u scripts/run_virtual_bayi.py --main-db data/ganyan.db --state-db state/forward_v5.db place-a --date "$TARGET_DATE" | tee -a state/forward_v5.log || true
             python -u scripts/run_virtual_bayi.py --main-db data/ganyan.db --state-db state/forward_v5.db settle | tee -a state/forward_v5.log || true
             publish_feed "$TARGET_DATE"
+            publish_past_days
             python scripts/forward_v5_report.py --db data/ganyan.db --forward-db state/forward_v5.db --out state/FORWARD_V5.md || true
             python scripts/run_virtual_bayi.py --state-db state/forward_v5.db report --out state/VIRTUAL_BAYI.md || true
             push_state "v6 sonuç kapanışı ${TARGET_DATE} $(date '+%H:%M:%S')"

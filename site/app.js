@@ -1441,6 +1441,20 @@ function renderRaceAnalysisBox(r) {
   return box;
 }
 
+let openHorse = null;              // "koşu:at no" — aynı anda tek atın detayı açık
+
+function renderHorseDetail(h) {
+  const box = el("div", "r-detail");
+  if (h.sy) {
+    box.append(el("div", "r-detail-k", "Son yarışlar"), ...h.sy.map(([day, city, track, pos]) =>
+      el("div", "r-detail-row", el("span", "", day), el("span", "", `${city} ${track}`), el("b", "", pos ? `${pos}.` : "–"))));
+  }
+  if (h.gls) {
+    box.append(el("div", "r-detail-k", "Son galoplar"), ...h.gls.map((g) => el("div", "", g)));
+  }
+  return box;
+}
+
 function renderRaceBulten(r) {
   const runners = r.runners || [];
   if (!runners.length) return null;
@@ -1453,6 +1467,8 @@ function renderRaceBulten(r) {
     const meta = runnerMetaLine(h);
     const bars = renderRunnerProbBars(h);
     setProbBarWidths(bars, h);
+    const key = `${r.id}:${h.n}`;
+    const open = openHorse === key;
     return el("div", h.out ? "r-row is-out" : "r-row",
       el("div", "r-left",
         badge(h),
@@ -1464,7 +1480,10 @@ function renderRaceBulten(r) {
           ),
           meta ? el("div", "r-meta", meta) : null,
           h.tk ? el("div", "r-meta", `Takı: ${h.tk}`) : null,
-          h.gl ? el("div", "r-meta", `Galop ${h.gl}`) : null
+          h.gl ? el("div", "r-meta", `Galop ${h.gl}`) : null,
+          h.sy || h.gls
+            ? btn(open ? "Kapat ▴" : "Son yarışlar ▾", "r-more", () => { openHorse = open ? null : key; draw(); }, { "aria-expanded": open })
+            : null
         )
       ),
       el("div", "r-right",
@@ -1475,7 +1494,8 @@ function renderRaceBulten(r) {
               title: "Bu değer adayını Kupon Yap’a Plase olarak aktar",
             })
           : null
-      )
+      ),
+      open ? renderHorseDetail(h) : null
     );
   });
 

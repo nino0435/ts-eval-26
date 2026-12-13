@@ -1,7 +1,7 @@
 """Koşu kartındaki son galop ve takı değişikliği alanları."""
 import sqlite3
 
-from scripts.send_whatsapp_links import _equip_changes, _galops
+from scripts.send_whatsapp_links import _equip_changes, _galops, _past_races
 
 
 def _db():
@@ -24,7 +24,8 @@ def test_galop_latest_before_race_day():
         ("b", "2026-05-01", 52.0, None, 25.0),     # 60 günden eski
         ("c", "2026-12-09", None, None, None),     # derecesiz
     ])
-    assert _galops(c, ["a", "b", "c"], "2026-12-12") == {"a": "10.12 · 800: 52,2 · 400: 25,0"}
+    assert _galops(c, ["a", "b", "c"], "2026-12-12") == {
+        "a": ["10.12 · 800: 52,2 · 400: 25,0", "01.12 · 800: 53,0 · 400: 26,0"]}
 
 
 def test_equipment_change_against_previous_start():
@@ -38,3 +39,18 @@ def test_equipment_change_against_previous_start():
     ])
     today = {"a": "AT KG DB", "b": "ÖTEKİ KUL", "c": "YENİ KG"}
     assert _equip_changes(c, today, "2026-12-12") == {"a": "+DB −SK"}
+
+
+def test_past_races_newest_six_before_race_day():
+    c = sqlite3.connect(":memory:")
+    c.executescript(
+        "CREATE TABLE races(race_id TEXT, date TEXT, city TEXT, distance INT, surface TEXT, status TEXT);"
+        "CREATE TABLE runners(race_id TEXT, horse_key TEXT, finish INT, scratched INT);"
+    )
+    for day in range(1, 10):
+        status = "scheduled" if day == 8 else "result"          # sonuçsuz koşu sayılmaz
+        c.execute("INSERT INTO races VALUES (?,?,?,?,?,?)", (f"r{day}", f"2026-11-{day:02d}", "İzmir", 1400, "Kum", status))
+        c.execute("INSERT INTO runners VALUES (?,?,?,?)", (f"r{day}", "a", None if day == 9 else day, int(day == 7)))
+    got = _past_races(c, ["a"], "2026-12-01")["a"]
+    assert [row[3] for row in got] == [None, 6, 5, 4, 3, 2]
+    assert got[0] == ["09.11.2026", "İzmir", "1400 m Kum", None]

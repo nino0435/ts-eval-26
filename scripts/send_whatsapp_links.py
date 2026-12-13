@@ -387,20 +387,37 @@ GALOP_GUN = 60  # bundan eski galop kartta gösterilmez
 
 
 def _galops(main_conn, keys, date_str):
-    """horse_key -> koşu gününden önceki son galop: "10.12 · 800: 52,2 · 400: 25,0"."""
+    """horse_key -> koşu gününden önceki son 3 galop, yeniden eskiye: ["10.12 · 800: 52,2 · 400: 25,0", ...]."""
     if not keys or not main_conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'workouts'").fetchone():
         return {}
     since = (datetime.date.fromisoformat(date_str) - datetime.timedelta(days=GALOP_GUN)).isoformat()
     dists = (1600, 1400, 1200, 1000, 800, 600, 400, 200)
     sql = (f"SELECT horse_key, date, {', '.join(f'd{d}' for d in dists)} FROM workouts "
-           f"WHERE horse_key IN ({', '.join('?' * len(keys))}) AND date >= ? AND date < ? ORDER BY date")
+           f"WHERE horse_key IN ({', '.join('?' * len(keys))}) AND date >= ? AND date < ? ORDER BY date DESC")
     out = {}
     for key, day, *times in main_conn.execute(sql, (*keys, since, date_str)):
         done = [(d, t) for d, t in zip(dists, times) if t]
-        if not done:
+        if not done or len(out.get(key, ())) == 3:
             continue
         show = done[:1] + [x for x in done[1:] if x[0] == 400]      # en uzun mesafe + son 400
-        out[key] = " · ".join([f"{day[8:10]}.{day[5:7]}", *(f"{d}: {t:.1f}".replace(".", ",") for d, t in show)])
+        out.setdefault(key, []).append(
+            " · ".join([f"{day[8:10]}.{day[5:7]}", *(f"{d}: {t:.1f}".replace(".", ",") for d, t in show)]))
+    return out
+
+
+def _past_races(main_conn, keys, date_str):
+    """horse_key -> son 6 yarışı, yeniden eskiye: [["06.12.2026", "İzmir", "1400 m Kum", 2], ...]."""
+    if not keys:
+        return {}
+    sql = (f"SELECT ru.horse_key, r.date, r.city, r.distance, r.surface, ru.finish FROM runners ru "
+           f"JOIN races r USING(race_id) WHERE ru.horse_key IN ({', '.join('?' * len(keys))}) AND r.date < ? "
+           f"AND r.status = 'result' AND COALESCE(ru.scratched, 0) = 0 ORDER BY r.date DESC")
+    out = {}
+    for key, day, city, distance, surface, pos in main_conn.execute(sql, (*keys, date_str)):
+        rows = out.setdefault(key, [])
+        if len(rows) < 6:
+            track = " ".join(x for x in (f"{distance} m" if distance else "", surface or "") if x)
+            rows.append([f"{day[8:10]}.{day[5:7]}.{day[:4]}", city, track, int(pos) if pos else None])
     return out
 
 
@@ -453,14 +470,16 @@ def page_data(main_conn, state_conn, date_str, now=None, track="B_sabah_v10", li
             out_db.add((rid, p))
         if opt_cols:
             runner_meta[(rid, p)] = dict(zip(opt_cols, row[4:]))
-    galop, taki = {}, {}        # (koşu, at no) -> son galop / takı değişikliği
+    galop, taki, gecmis = {}, {}, {}   # (koşu, at no) -> son galoplar / takı değişikliği / son yarışlar
     if {"horse_key", "name_raw"} <= runner_cols:
         horses = {(rid, int(pno)): (key, raw) for rid, pno, key, raw in main_conn.execute(
             "SELECT ru.race_id, ru.prog_no, ru.horse_key, ru.name_raw FROM runners ru JOIN races r USING(race_id) "
             "WHERE r.date = ? AND ru.prog_no IS NOT NULL AND ru.horse_key IS NOT NULL", (date_str,))}
         by_key_g = _galops(main_conn, [k for k, _ in horses.values()], date_str)
         by_key_t = _equip_changes(main_conn, {k: raw for k, raw in horses.values() if raw}, date_str)
+        by_key_p = _past_races(main_conn, [k for k, _ in horses.values()], date_str)
         galop = {h: by_key_g[k] for h, (k, _) in horses.items() if k in by_key_g}
+        gecmis = {h: by_key_p[k] for h, (k, _) in horses.items() if k in by_key_p}
         taki = {h: by_key_t[k] for h, (k, _) in horses.items() if k in by_key_t}
     agf, ganyan_live = {}, {}   # en son AGF % ve canlı ganyan oranı
     for rid, pno, pct, glive in main_conn.execute(
@@ -512,9 +531,12 @@ def page_data(main_conn, state_conn, date_str, now=None, track="B_sabah_v10", li
             if gv is not None:
                 item["g"] = round(float(gv), 2)
             if (rid, pno) in galop:
-                item["gl"] = galop[(rid, pno)]
+                item["gl"] = galop[(rid, pno)][0]
+                item["gls"] = galop[(rid, pno)]
             if (rid, pno) in taki:
                 item["tk"] = taki[(rid, pno)]
+            if (rid, pno) in gecmis:
+                item["sy"] = gecmis[(rid, pno)]
             out_list.append(item)
         return out_list
 

@@ -1,8 +1,11 @@
 name: Ganyan Sonuç Tamamla
 
-# Elle çalıştırılır: son 3 günün (bugün dahil) sonuç belgelerini (days/<tarih>) yazar; "Bekliyor" kalan kuponlar sonuçlanır.
+# Her 30 dakikada bir (14:00–01:00, Türkiye saati) ve elle çalışır: son 3 günün (bugün dahil) sonuç belgelerini (days/<tarih>) yazar; "Bekliyor" kalan kuponlar sonuçlanır.
 # Bahis koymaz, durum dalını / yedeği / önbelleği değiştirmez; canlı döngüyle aynı anda çalışabilir.
 on:
+  schedule:
+    # GitHub cron UTC'dir: 11:00–22:00 UTC = 14:00–01:00 Türkiye (UTC+3)
+    - cron: "*/30 11-22 * * *"
   workflow_dispatch:
 
 concurrency:

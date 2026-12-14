@@ -1865,6 +1865,56 @@ def _write_model_predictions(
     return written, s_cov_by_race, g_cov_by_race
 
 
+AGF_WATCH_WINDOW_MIN = 60.0   # son bu kadar dakikadaki koşular izlenir
+AGF_WATCH_EVERY_MIN = 5.0     # anlık AGF görüntüsü en fazla bu aralıkla alınır
+AGF_WATCH_STAMP = "agf_watch.stamp"   # her başarılı AGF görüntüsünde güncellenir (iş akışı feed'i yeniden yayımlar)
+
+
+def agf_watch_cities(races, now, date_str, last_captured,
+                     window_min=AGF_WATCH_WINDOW_MIN, every_min=AGF_WATCH_EVERY_MIN):
+    """Saf seçici: AGF görüntüsü alınacak şehirler. Son görüntü every_min'den yeniyse [] döner."""
+    if last_captured is not None:
+        if (now - last_captured).total_seconds() / 60.0 < every_min:
+            return []
+    due = due_races(races, now, date_str=date_str, due_max_min=window_min, predicted_ids=())
+    return sorted({d["city"] for d in due if d.get("city")})
+
+
+def _last_agf_capture(conn, date_str):
+    row = conn.execute(
+        "SELECT MAX(s.captured_at) FROM agf_snapshots s JOIN races r USING(race_id) WHERE r.date = ?",
+        (date_str,),
+    ).fetchone()
+    if not row or not row[0]:
+        return None
+    try:
+        return datetime.datetime.fromisoformat(row[0])
+    except ValueError:
+        return None
+
+
+def agf_watch_pass(main_db, date_str, now=None, prog_dir="data/raw/program"):
+    """Son 60 dk içindeki koşular için AGF anlık görüntüsünü en fazla her 5 dakikada bir alır.
+    Dönüş: görüntü alınan şehir sayısı (0 = bu turda alınmadı)."""
+    now_ist = _normalize_now(now)
+    ds = str(date_str)[:10]
+    conn = _open_ro_db(main_db)
+    try:
+        races = _read_day_races(conn, ds)
+        last = _last_agf_capture(conn, ds)
+    finally:
+        conn.close()
+    cities = agf_watch_cities(races, now_ist, ds, last)
+    if not cities:
+        return 0
+    snapshot_agf(ds, db_path=main_db, prog_dir=prog_dir, cities=cities)
+    stamp = os.path.join(os.path.dirname(os.path.abspath(str(main_db))), AGF_WATCH_STAMP)
+    with open(stamp, "w", encoding="utf-8") as fh:
+        fh.write(now_ist.isoformat(timespec="seconds"))
+    _log(f"AGF izleme: {len(cities)} şehir ({', '.join(cities)})")
+    return len(cities)
+
+
 def run_once(
     now=None,
     date_str=None,
@@ -1877,6 +1927,7 @@ def run_once(
     model_version=None,
     models=None,
     cache_dir=DEFAULT_MODEL_CACHE_DIR,
+    agf_watch=True,
 ) -> int:
     """Run a single forward check-and-predict pass for active models; returns newly written row count."""
     active_models = _parse_models(models=models, model_version=model_version)
@@ -1887,6 +1938,12 @@ def run_once(
     if not os.path.exists(str(main_db)):
         _log(f"UYARI: ana veritabanı bulunamadı ({main_db})")
         return 0
+
+    if do_snapshot and agf_watch:
+        try:
+            agf_watch_pass(main_db, ds, now=now_ist, prog_dir=prog_dir)
+        except Exception as exc:
+            _log(f"UYARI: AGF izleme başarısız ({ds}): {exc}")
 
     out_conn = init_out_db(out_db)
     try:

@@ -440,6 +440,19 @@ def _equip_changes(main_conn, today, date_str):
     return out
 
 
+def _agf_history(rows):
+    """AGF anlık görüntülerinden (koşu, at no) -> son AGF % ve en az 2 görüntüsü olanlar için [[saat, %], ...].
+    rows: zamana göre sıralı (anahtar, captured_at, agf_pct). Pozitif olmayan değerler atlanır."""
+    last, series = {}, {}
+    for key, cap, pct in rows:
+        if pct is None or float(pct) <= 0:
+            continue
+        series.setdefault(key, []).append([str(cap)[11:16], round(float(pct), 2)])
+        last[key] = float(pct)
+    hist = {k: v for k, v in series.items() if len(v) >= 2}
+    return last, hist
+
+
 def page_data(main_conn, state_conn, date_str, now=None, track="B_sabah_v10", live_track="C_canli_v10", offers=None,
               scratched=None, pred_conns=None, prog_dir=None, model_version="v10_hlb"):
     """Web sayfasının (site/index.html) okuduğu JSON: günün koşuları ve sonuçları, her koşunun bahisleri ve
@@ -481,16 +494,16 @@ def page_data(main_conn, state_conn, date_str, now=None, track="B_sabah_v10", li
         galop = {h: by_key_g[k] for h, (k, _) in horses.items() if k in by_key_g}
         gecmis = {h: by_key_p[k] for h, (k, _) in horses.items() if k in by_key_p}
         taki = {h: by_key_t[k] for h, (k, _) in horses.items() if k in by_key_t}
-    agf, ganyan_live = {}, {}   # en son AGF % ve canlı ganyan oranı
-    for rid, pno, pct, glive in main_conn.execute(
-        "SELECT s.race_id, s.prog_no, s.agf_pct, s.ganyan_live FROM agf_snapshots s JOIN races r USING(race_id) "
+    ganyan_live, agf_rows = {}, []   # canlı ganyan oranı; AGF anlık görüntüleri (zamana göre)
+    for rid, pno, cap, pct, glive in main_conn.execute(
+        "SELECT s.race_id, s.prog_no, s.captured_at, s.agf_pct, s.ganyan_live FROM agf_snapshots s JOIN races r USING(race_id) "
         "WHERE r.date = ? ORDER BY s.captured_at", (date_str,),
     ):
         key = (rid, int(pno))
-        if pct is not None and float(pct) > 0:
-            agf[key] = float(pct)
+        agf_rows.append((key, cap, pct))
         if glive is not None and float(glive) > 0:
             ganyan_live[key] = float(glive)
+    agf, agf_hist = _agf_history(agf_rows)
     p_map = _load_model_probs([*(pred_conns or ()), state_conn], date_str, model_version=model_version)
 
     def horse(rid, pno):
@@ -525,6 +538,8 @@ def page_data(main_conn, state_conn, date_str, now=None, track="B_sabah_v10", li
                 item["s6"] = str(meta["son6"]).strip()
             if meta.get("kgs") is not None:
                 item["kgs"] = int(meta["kgs"])
+            if (rid, pno) in agf_hist:
+                item["agf_h"] = agf_hist[(rid, pno)]
             gv = ganyan_live.get((rid, pno))
             if gv is None and meta.get("ganyan") is not None and float(meta["ganyan"]) > 0:
                 gv = float(meta["ganyan"])

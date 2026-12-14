@@ -257,6 +257,7 @@ def test_run_once_end_to_end_synthetic_db(tmp_path, monkeypatch):
         train_start="2015-01-01",
         due_max_min=8.0,
         cache_dir=str(cache_dir),
+        agf_watch=False,
     )
     assert written_1 == 24
     assert snap_calls == [(target_date, ["Ankara"])]
@@ -312,6 +313,7 @@ def test_run_once_end_to_end_synthetic_db(tmp_path, monkeypatch):
         train_start="2015-01-01",
         due_max_min=8.0,
         cache_dir=str(cache_dir),
+        agf_watch=False,
     )
     assert written_2 == 0
     assert len(snap_calls) == 1
@@ -325,6 +327,7 @@ def test_run_once_end_to_end_synthetic_db(tmp_path, monkeypatch):
         train_start="2015-01-01",
         due_max_min=8.0,
         cache_dir=str(cache_dir),
+        agf_watch=False,
     )
     assert written_3 == 24
     assert len(snap_calls) == 2

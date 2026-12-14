@@ -264,6 +264,7 @@ jobs:
           ALL_DONE=0
           while true; do
             BEFORE_N="$(pred_count)"
+            AGF_BEFORE="$(stat -c %Y data/agf_watch.stamp 2>/dev/null || echo 0)"
             python -u scripts/forward_v5.py \
               --date "$TODAY" \
               --db data/ganyan.db \
@@ -272,6 +273,13 @@ jobs:
               --models v7_tcjp,v8_an,v9_kssb,v10_hlb,fund_06 \
               --once | tee -a state/forward_v5.log || true
             AFTER_N="$(pred_count)"
+
+            # 5 dakikalık AGF izlemesi yeni görüntü aldıysa sayfa feed'ini yayımla ve veritabanı yedeğini işaretle.
+            AGF_AFTER="$(stat -c %Y data/agf_watch.stamp 2>/dev/null || echo 0)"
+            if [ "$AGF_AFTER" != "$AGF_BEFORE" ]; then
+              publish_feed "$TODAY"
+              NEED_BACKUP=1
+            fi
 
             # Biten koşuların TJK sonucu + sanal bayi settle (sayfadaki tuttu/tutmadı); 0 = yeni sonuç yazıldı.
             # Bu adım -eo pipefail ile koşar; "yeni sonuç yok" 3 döner. Grup + `|| true` olmazsa döngü ölür.

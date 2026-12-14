@@ -80,7 +80,6 @@ def test_failed_run_and_budget_are_reported():
 
 
 def test_pat_expiry_warns_in_last_week():
-    runs = [_run(bekci.V6_CANLI, 2026, 12, 6, 9, 40)]
-    now = dt.datetime(2026, 12, 6, 10, 10, tzinfo=IST)
-    assert any("erişim anahtarı" in x for x in bekci.find_problems(now, runs))
-    assert not any("erişim anahtarı" in x for x in bekci.find_problems(_now(10, 10), [_run(bekci.V6_CANLI, 2026, 11, 11, 9, 40)]))
+    first = dt.datetime.combine(bekci.PAT_EXPIRES, dt.time(10, 10), IST) - dt.timedelta(days=bekci.PAT_WARN_DAYS)
+    assert any("erişim anahtarı" in x for x in bekci.find_problems(first, []))
+    assert not any("erişim anahtarı" in x for x in bekci.find_problems(first - dt.timedelta(days=1), []))

@@ -2064,15 +2064,30 @@ function renderRacePicker(races, oppMap) {
     const row = el("div", "pick-row races",
       el("span", "pick-city", city),
       ...races.filter((r) => r.city === city).map((r) => {
-        // Biten koşuda isabet, koşmamışta numara; kırmızı nokta yalnız henüz başlamamış canlı tavsiyede.
-        const hit = (r.result || []).length ? hitSummary(r) : null;
+        // Numara ve saat her kutuda; biten koşuda kazanan, model favorisinin yeri ve strateji isabeti.
+        const res = r.result || [];
+        const hit = res.length ? hitSummary(r) : null;
+        const eff = effectiveRace(r);
+        const fav = sortRunnersList((eff.runners || []).filter((h) => !h.out), "model")[0];
+        const favPos = fav?.p ? res.findIndex((n) => Number(n) === Number(fav.n)) : -1;
+        const strat = hit && hit.text !== "bitti" ? hit.text.replace(" tuttu", "") : null;
         const b = pickButton("", r === sel, () => { selectedRaceId = r.id; },
-          el("b", "", (r.live || []).length && !hit && startMs(r.post) > Date.now() ? el("span", "dot-live") : null, ` ${r.post || "--:--"}`),
+          el("b", "",
+            (r.live || []).length && !hit && startMs(r.post) > Date.now() ? el("span", "dot-live") : null,
+            el("span", "", `${r.no}. koşu`), " ",
+            el("span", "", `${r.post || "--:--"}${r.star || oppMap.has(r.id) ? " ★" : ""}`)
+          ),
           hit
-            ? el("small", hit.wins ? "res win" : "", hit.text)
-            : el("small", "", `${r.no}. koşu${r.star || oppMap.has(r.id) ? " ★" : ""}`)
+            ? el("small", "",
+                el("span", "", `Kazanan ${res[0]}`), fav?.p ? " · " : null,
+                !fav?.p ? null
+                  : favPos === 0 ? el("span", "res win", "✓ favori")
+                  : favPos === 1 ? el("span", "", "favori 2.")
+                  : el("span", "res lose", "✗ favori"))
+            : null,
+          strat ? el("small", "", `strateji ${strat}`) : null
         );
-        b.title = raceName(r);
+        b.title = strat ? `${raceName(r)} · sanal stratejilerin ${strat} bahsi tuttu` : raceName(r);
         b.dataset.start = r.post || "";
         return b;
       })

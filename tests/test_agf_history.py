@@ -25,3 +25,12 @@ def test_agf_history_son_deger_ve_seri():
 
 def test_agf_history_bos():
     assert wl._agf_history([]) == ({}, {})
+
+
+def test_agf_history_uzun_seri_ilk_deger_ve_son_12():
+    rows = [(("r1", 1), f"2026-12-01T12:{m:02d}:00+03:00", float(m + 1)) for m in range(30)]
+    _, hist = wl._agf_history(rows)
+    seri = hist[("r1", 1)]
+    assert len(seri) == 13
+    assert seri[0] == ["12:00", 1.0]
+    assert seri[1] == ["12:18", 19.0] and seri[-1] == ["12:29", 30.0]

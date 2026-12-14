@@ -440,6 +440,9 @@ def _equip_changes(main_conn, today, date_str):
     return out
 
 
+AGF_H_LAST = 12   # 5 dk aralıkla son bir saat
+
+
 def _agf_history(rows):
     """AGF anlık görüntülerinden (koşu, at no) -> son AGF % ve en az 2 görüntüsü olanlar için [[saat, %], ...].
     rows: zamana göre sıralı (anahtar, captured_at, agf_pct). Pozitif olmayan değerler atlanır."""
@@ -449,7 +452,9 @@ def _agf_history(rows):
             continue
         series.setdefault(key, []).append([str(cap)[11:16], round(float(pct), 2)])
         last[key] = float(pct)
-    hist = {k: v for k, v in series.items() if len(v) >= 2}
+    # Feed 950 KB sınırlı: erken AGF (ilk değer) + son AGF_H_LAST görüntü.
+    hist = {k: v if len(v) <= AGF_H_LAST + 1 else [v[0], *v[-AGF_H_LAST:]]
+            for k, v in series.items() if len(v) >= 2}
     return last, hist
 
 

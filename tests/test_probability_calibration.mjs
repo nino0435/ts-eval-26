@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  computeHitProb,
   harvilleTopK,
   harvilleTripleProb,
   plattCalibrate,
@@ -67,4 +68,47 @@ test("platt: monoton artan ve (0,1) aralığında", () => {
 test("platt: varsayılan katsayılar yüksek olasılığı aşağı çeker (ilk-3 aşırı kendinden emin)", () => {
   assert.ok(plattCalibrate(0.95) < 0.95);
   assert.ok(plattCalibrate(0.05) > 0.05);
+});
+
+// Bağımsız Harville "ilk 2" birleşimi (referans)
+function harvilleTop2Union(p, S) {
+  const inS = new Set(S);
+  let none = 0;
+  for (let j = 0; j < p.length; j++) {
+    if (inS.has(j)) continue;
+    for (let k = 0; k < p.length; k++) {
+      if (k === j || inS.has(k)) continue;
+      none += (p[j] * p[k]) / (1 - p[j]);
+    }
+  }
+  return 1 - none;
+}
+
+const P8 = [0.3, 0.2, 0.15, 0.12, 0.1, 0.06, 0.04, 0.03];
+const legsOf = (p) => [p.map((x, i) => ({ n: i + 1, p: x, agf: x * 100, out: false }))];
+
+test("plase-7: tek at seçimi Harville ilk-2 ile eşleşir", () => {
+  const legs = legsOf(P8);
+  close(computeHitProb(legs, [[1]], true), harvilleTop2Union(P8, [0]), 1e-9);
+  close(computeHitProb(legs, [[7]], true), harvilleTop2Union(P8, [6]), 1e-9);
+});
+
+test("plase-7: çoklu seçimde Harville ilk-2 ile eşleşir", () => {
+  const legs = legsOf(P8);
+  close(computeHitProb(legs, [[1, 6, 8]], true), harvilleTop2Union(P8, [0, 5, 7]), 1e-9);
+});
+
+test("plase-7: tüm atlar seçilirse 1, sınırlar içinde kalır", () => {
+  const legs = legsOf(P8);
+  close(computeHitProb(legs, [[1, 2, 3, 4, 5, 6, 7, 8]], true), 1, 1e-9);
+  const v = computeHitProb(legs, [[1, 2]], true);
+  assert.ok(v > 0 && v <= 1);
+});
+
+test("plase-7: seçim büyüdükçe olasılık artar", () => {
+  const legs = legsOf(P8);
+  const a = computeHitProb(legs, [[1]], true);
+  const b = computeHitProb(legs, [[1, 2]], true);
+  const c = computeHitProb(legs, [[1, 2, 3]], true);
+  assert.ok(a < b && b < c);
 });

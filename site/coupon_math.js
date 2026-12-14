@@ -171,11 +171,17 @@ export function computeHitProb(legsRunners, selectedLegs, isPlace7 = false) {
     if (!sel.length) return 0;
     let legProb = 0;
     if (isPlace7) {
-      // 7'li plase: seçilenlerden en az birinin ilk 2'ye girme yaklaşık ihtimali (Harville)
-      const pSel = sel.reduce((a, n) => a + (pMap.get(n) || 0), 0);
-      const pOut = Math.max(0, 1 - pSel);
-      // 1 - P(1. dışarıda VE 2. dışarıda)
-      legProb = 1 - pOut * (pOut > 1e-6 ? Math.max(0, pOut - 0.12) / Math.max(1 - 0.12, 1e-6) : 0);
+      // Seçilenlerden en az birinin ilk 2'de olma ihtimali (Harville, tam):
+      // 1 - P(ilk 2'de seçilmeyenlerden başka kimse yok) = 1 - Σ p_j·p_k/(1-p_j), j≠k, ikisi de seçilmeyen
+      const selSet = new Set(sel);
+      const outs = [...pMap.entries()].filter(([n]) => !selSet.has(n)).map(([, v]) => v);
+      let none = 0;
+      for (let a = 0; a < outs.length; a++) {
+        for (let b = 0; b < outs.length; b++) {
+          if (a !== b) none += (outs[a] * outs[b]) / Math.max(1 - outs[a], 1e-9);
+        }
+      }
+      legProb = 1 - none;
     } else {
       legProb = sel.reduce((a, n) => a + (pMap.get(n) || 0), 0);
     }

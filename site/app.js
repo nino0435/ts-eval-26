@@ -41,11 +41,13 @@ import {
   computeWalletStatus,
   evaluateSavedCoupon,
   generateCouponPlan,
+  harvilleTopK,
   isCouponClosed,
+  plattCalibrate,
   runnerValueInfo,
   sortGlobalKarneRows,
   strategyLabel,
-} from "./coupon_math.js?v=20261210-3";
+} from "./coupon_math.js?v=20261214-1";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDulIBhI3sQvuTwo_XGVcfLhn1cxbKZ30Y",
@@ -1818,9 +1820,20 @@ function renderRaceAnalysisBox(r) {
 
 let openHorse = null;              // "koşu:at no" — aynı anda tek atın detayı açık
 
-function renderHorseDetail(h) {
+// İlk 3 olasılığı: halk payı (AGF) ile Harville + Platt. Kalibrasyon bu girdiyle doğrulandı (docs/kalibrasyon-raporu-kapsamli.md).
+function calibratedTop3Map(runners) {
+  const active = runners.filter((h) => !h.out && h.agf > 0);
+  const map = new Map();
+  if (active.length < 3) return map;
+  const top = harvilleTopK(active.map((h) => h.agf)).top3;
+  active.forEach((h, i) => map.set(h.n, Math.round(plattCalibrate(top[i]) * 100)));
+  return map;
+}
+
+function renderHorseDetail(h, top3Pct = null) {
   const box = el("div", "r-detail");
   box.append(...[
+    top3Pct != null ? `İlk 3 olasılığı (halk payına göre, tahmini): %${top3Pct}` : null,
     h.st != null ? `Start kulvarı: ${h.st}` : null,
     h.hp != null ? `Handikap puanı: ${Math.round(h.hp)}` : null,
     h.kgs != null ? `Son yarışından beri: ${h.kgs} gün` : null,
@@ -1844,6 +1857,7 @@ function renderRaceBulten(r) {
   const activeCount = runners.filter((h) => !h.out).length;
   const raceOpen = data?.date ? !isCouponClosed(data.date, r.post) : false;
   const sorted = sortRunnersList(runners, bultenSort);
+  const top3 = calibratedTop3Map(runners);
 
   const rows = sorted.map((h) => {
     const val = runnerValueInfo(h, runners);
@@ -1877,7 +1891,7 @@ function renderRaceBulten(r) {
             })
           : null
       ),
-      open ? renderHorseDetail(h) : null
+      open ? renderHorseDetail(h, top3.get(h.n) ?? null) : null
     );
   });
 

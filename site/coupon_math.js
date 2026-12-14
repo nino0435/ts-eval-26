@@ -185,6 +185,59 @@ export function computeHitProb(legsRunners, selectedLegs, isPlace7 = false) {
 }
 
 /**
+ * Harville (Plackett-Luce) sıra olasılıkları. probs: her atın kazanma olasılığı (toplamı 1'e normalize edilir).
+ * Dönüş: { top2[i], top3[i] } = i numaralı atın ilk 2 / ilk 3 içinde bitme olasılığı. En az 3 at gerekir.
+ */
+export function harvilleTopK(probs) {
+  const n = probs.length;
+  if (n < 3) return null;
+  const sum = probs.reduce((a, x) => a + (x > 0 ? x : 0), 0);
+  if (sum <= 0) return null;
+  const p = probs.map((x) => Math.min(Math.max((x > 0 ? x : 0) / sum, 1e-9), 1 - 1e-9));
+  const r = p.map((x) => 1 - x);
+  const top2 = new Array(n).fill(0);
+  const top3 = new Array(n).fill(0);
+  for (let i = 0; i < n; i++) {
+    let s2 = 0;
+    for (let j = 0; j < n; j++) if (j !== i) s2 += p[j] / r[j];
+    const p2 = p[i] * s2;
+    let s3 = 0;
+    for (let j = 0; j < n; j++) {
+      if (j === i) continue;
+      for (let k = 0; k < n; k++) {
+        if (k === i || k === j) continue;
+        s3 += (p[j] / r[j]) * (p[k] / (1 - p[j] - p[k]));
+      }
+    }
+    top2[i] = p[i] + p2;
+    top3[i] = top2[i] + p[i] * s3;
+  }
+  return { top2, top3 };
+}
+
+/**
+ * Sıralı üçlü olasılığı: w birinci, s ikinci, t üçüncü (indeksler). Harville ile.
+ */
+export function harvilleTripleProb(probs, w, s, t) {
+  const n = probs.length;
+  if (n < 3 || w === s || s === t || w === t) return null;
+  const sum = probs.reduce((a, x) => a + (x > 0 ? x : 0), 0);
+  if (sum <= 0) return null;
+  const p = probs.map((x) => Math.min(Math.max((x > 0 ? x : 0) / sum, 1e-9), 1 - 1e-9));
+  return p[w] * (p[s] / (1 - p[w])) * (p[t] / (1 - p[w] - p[s]));
+}
+
+/**
+ * Platt kalibrasyonu: q = sigmoid(c + b * logit(p)). Varsayılan (b, c) kapsamlı testten (2015–2020 eğitimi, 2021–2026 testi).
+ * İlk-3 olasılıkları için kullanılır; ilk-2 ve kazanma için gerekmez.
+ */
+export function plattCalibrate(p, b = 0.8, c = -0.15) {
+  const x = Math.min(Math.max(p, 1e-6), 1 - 1e-6);
+  const z = c + b * Math.log(x / (1 - x));
+  return 1 / (1 + Math.exp(-z));
+}
+
+/**
  * 1, 2 veya 3 farklı kupon (ya da 200/300/500 paket) üretir.
  */
 export function generateCouponPlan(legsRunners, {

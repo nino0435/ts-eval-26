@@ -2006,7 +2006,7 @@ function raceBody(r) {
 function hitSummary(r) {
   const decided = [...(r.live || []), ...(r.morning || [])].filter((b) => b.res === "win" || b.res === "lose");
   const wins = decided.filter((b) => b.res === "win").length;
-  return { wins, text: decided.length ? `${wins}/${decided.length} tuttu` : "bitti" };
+  return { wins, text: decided.length ? `strateji ${wins}/${decided.length}` : "bitti" };
 }
 
 function raceChip(r) {
@@ -2070,7 +2070,7 @@ function renderRacePicker(races, oppMap) {
         const eff = effectiveRace(r);
         const fav = sortRunnersList((eff.runners || []).filter((h) => !h.out), "model")[0];
         const favPos = fav?.p ? res.findIndex((n) => Number(n) === Number(fav.n)) : -1;
-        const strat = hit && hit.text !== "bitti" ? hit.text.replace(" tuttu", "") : null;
+        const strat = hit && hit.text !== "bitti" ? hit.text : null;
         const b = pickButton("", r === sel, () => { selectedRaceId = r.id; },
           el("b", "",
             (r.live || []).length && !hit && startMs(r.post) > Date.now() ? el("span", "dot-live") : null,
@@ -2085,9 +2085,9 @@ function renderRacePicker(races, oppMap) {
                   : favPos === 1 ? el("span", "", "favori 2.")
                   : el("span", "res lose", "✗ favori"))
             : null,
-          strat ? el("small", "", `strateji ${strat}`) : null
+          strat ? el("small", "", strat) : null
         );
-        b.title = strat ? `${raceName(r)} · sanal stratejilerin ${strat} bahsi tuttu` : raceName(r);
+        b.title = strat ? `${raceName(r)} · sanal strateji bahislerinden tutan: ${strat.replace("strateji ", "")}` : raceName(r);
         b.dataset.start = r.post || "";
         return b;
       })

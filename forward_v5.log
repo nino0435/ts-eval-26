@@ -2461,3 +2461,10 @@
 [virtual_bayi] live-results: 1 yeni sonuç/altılı yazıldı
 [virtual_bayi] settle: 11 bahis sonuçlandı, 6 boş (oynanmamış) sayıldı
 [virtual_bayi] place-live: 0 yeni bahis (C_canli_v10)
+[14:50:29] AGF izleme: 1 şehir (Bursa)
+[14:55:47] v7_tcjp: 1 koşu için 14 tahmin yazıldı [Bursa 15:00 (mtp=7.2m, S=79%, G=93%)]
+[14:55:47] v8_an: 1 koşu için 14 tahmin yazıldı [Bursa 15:00 (mtp=7.2m, S=79%, G=93%)]
+[14:55:47] v9_kssb: 1 koşu için 14 tahmin yazıldı [Bursa 15:00 (mtp=7.2m, S=79%, G=93%)]
+[14:55:47] v10_hlb: 1 koşu için 14 tahmin yazıldı [Bursa 15:00 (mtp=7.2m, S=79%, G=93%)]
+[14:55:47] fund_06: 1 koşu için 14 tahmin yazıldı [Bursa 15:00 (mtp=7.2m, S=79%, G=93%)]
+[virtual_bayi] place-live: 9 yeni bahis (C_canli_v10)

@@ -1840,6 +1840,18 @@ function renderHorseDetail(h, top3Pct = null) {
     h.tk ? `Takı değişikliği: ${h.tk}` : null,
     h.s6 && !h.sy ? `Son 6 derece: ${h.s6} (K kum, Ç çim)` : null,
   ].filter(Boolean).map((t) => el("div", "", t)));
+  if (Array.isArray(h.agf_h) && h.agf_h.length >= 2) {
+    const [t0, p0] = h.agf_h[0];
+    const [t1, p1] = h.agf_h[h.agf_h.length - 1];
+    const d = p1 - p0;
+    const arrow = d > 0.05 ? "▲" : d < -0.05 ? "▼" : "•";
+    const series = h.agf_h.map(([t, p]) => `${t} %${Math.round(p)}`).join(" → ");
+    box.append(
+      el("div", "r-detail-k", "Halk (AGF) hareketi"),
+      el("div", "", `${arrow} ${t0} %${Math.round(p0)} → ${t1} %${Math.round(p1)} (${d >= 0 ? "+" : ""}${d.toFixed(1)} puan)`),
+      el("div", "soft", series)
+    );
+  }
   if (h.sy) {
     box.append(el("div", "r-detail-k", "Son yarışlar"), ...h.sy.map(([day, city, track, pos]) =>
       el("div", "r-detail-row", el("span", "", day), el("span", "", `${city} ${track}`), el("b", "", pos ? `${pos}.` : "–"))));

@@ -2231,3 +2231,10 @@
 [virtual_bayi] live-results: 1 yeni sonuç/altılı yazıldı
 [virtual_bayi] settle: 12 bahis sonuçlandı, 2 boş (oynanmamış) sayıldı
 [virtual_bayi] place-live: 0 yeni bahis (C_canli_v10)
+[16:19:30] AGF izleme: 1 şehir (Adana)
+[16:26:25] v7_tcjp: 1 koşu için 9 tahmin yazıldı [Adana 16:30 (mtp=7.2m, S=89%, G=100%)]
+[16:26:25] v8_an: 1 koşu için 9 tahmin yazıldı [Adana 16:30 (mtp=7.2m, S=89%, G=100%)]
+[16:26:25] v9_kssb: 1 koşu için 9 tahmin yazıldı [Adana 16:30 (mtp=7.2m, S=89%, G=100%)]
+[16:26:25] v10_hlb: 1 koşu için 9 tahmin yazıldı [Adana 16:30 (mtp=7.2m, S=89%, G=100%)]
+[16:26:25] fund_06: 1 koşu için 9 tahmin yazıldı [Adana 16:30 (mtp=7.2m, S=89%, G=100%)]
+[virtual_bayi] place-live: 9 yeni bahis (C_canli_v10)

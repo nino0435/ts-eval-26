@@ -2021,3 +2021,11 @@
 [virtual_bayi] live-results: 1 yeni sonuç/altılı yazıldı
 [virtual_bayi] settle: 11 bahis sonuçlandı, 4 boş (oynanmamış) sayıldı
 [virtual_bayi] place-live: 0 yeni bahis (C_canli_v10)
+[17:34:43] Canlı döngü aktif (bitiş epoch=1797451200)
+[17:34:59] AGF izleme: 2 şehir (İstanbul, Şanlıurfa)
+[17:40:22] v7_tcjp: 1 koşu için 7 tahmin yazıldı [Şanlıurfa 17:45 (mtp=7.6m, S=71%, G=86%)]
+[17:40:22] v8_an: 1 koşu için 7 tahmin yazıldı [Şanlıurfa 17:45 (mtp=7.6m, S=71%, G=86%)]
+[17:40:22] v9_kssb: 1 koşu için 7 tahmin yazıldı [Şanlıurfa 17:45 (mtp=7.6m, S=71%, G=86%)]
+[17:40:22] v10_hlb: 1 koşu için 7 tahmin yazıldı [Şanlıurfa 17:45 (mtp=7.6m, S=71%, G=86%)]
+[17:40:22] fund_06: 1 koşu için 7 tahmin yazıldı [Şanlıurfa 17:45 (mtp=7.6m, S=71%, G=86%)]
+[virtual_bayi] place-live: 8 yeni bahis (C_canli_v10)

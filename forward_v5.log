@@ -2282,3 +2282,7 @@
 [17:25:58] v10_hlb: 1 koşu için 8 tahmin yazıldı [İzmir 17:30 (mtp=7.9m, S=25%, G=100%)]
 [17:25:58] fund_06: 1 koşu için 8 tahmin yazıldı [İzmir 17:30 (mtp=7.9m, S=25%, G=100%)]
 [virtual_bayi] place-live: 8 yeni bahis (C_canli_v10)
+[17:27:36] AGF izleme: 1 şehir (İzmir)
+[17:33:54] v10_hlb: 7 koşu için 72 tahmin yazıldı [İzmir 18:00 (mtp=29.9m, S=77%, G=100%), Antalya 19:00 (mtp=89.9m, S=42%, G=100%), Antalya 19:30 (mtp=119.9m, S=50%, G=100%), Antalya 20:00 (mtp=149.9m, S=30%, G=100%), Antalya 20:30 (mtp=179.9m, S=25%, G=100%), Antalya 21:00 (mtp=209.9m, S=43%, G=100%), Antalya 21:30 (mtp=239.9m, S=42%, G=92%)]
+[virtual_bayi] place-late (Antalya): 8 yeni kupon
+[virtual_bayi] place-live: 0 yeni bahis (C_canli_v10)

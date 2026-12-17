@@ -2390,3 +2390,7 @@
 [21:26:36] v10_hlb: 1 koşu için 12 tahmin yazıldı [Antalya 21:30 (mtp=7.5m, S=42%, G=92%)]
 [21:26:36] fund_06: 1 koşu için 12 tahmin yazıldı [Antalya 21:30 (mtp=7.5m, S=42%, G=92%)]
 [virtual_bayi] place-live: 8 yeni bahis (C_canli_v10)
+[21:28:05] AGF izleme: 1 şehir (Antalya)
+[virtual_bayi] live-results: 2 yeni sonuç/altılı yazıldı
+[virtual_bayi] settle: 22 bahis sonuçlandı, 1 boş (oynanmamış) sayıldı
+[virtual_bayi] place-live: 0 yeni bahis (C_canli_v10)

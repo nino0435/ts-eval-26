@@ -2043,3 +2043,10 @@
 [virtual_bayi] live-results: 1 yeni sonuç/altılı yazıldı
 [virtual_bayi] settle: 0 bahis sonuçlandı, 0 boş (oynanmamış) sayıldı
 [virtual_bayi] place-live: 0 yeni bahis (C_canli_v10)
+[18:51:10] AGF izleme: 1 şehir (İzmir)
+[18:55:25] v7_tcjp: 1 koşu için 7 tahmin yazıldı [İzmir 19:00 (mtp=7.5m, S=0%, G=86%)]
+[18:55:25] v8_an: 1 koşu için 7 tahmin yazıldı [İzmir 19:00 (mtp=7.5m, S=0%, G=86%)]
+[18:55:25] v9_kssb: 1 koşu için 7 tahmin yazıldı [İzmir 19:00 (mtp=7.5m, S=0%, G=86%)]
+[18:55:25] v10_hlb: 1 koşu için 7 tahmin yazıldı [İzmir 19:00 (mtp=7.5m, S=0%, G=86%)]
+[18:55:25] fund_06: 1 koşu için 7 tahmin yazıldı [İzmir 19:00 (mtp=7.5m, S=0%, G=86%)]
+[virtual_bayi] place-live: 8 yeni bahis (C_canli_v10)

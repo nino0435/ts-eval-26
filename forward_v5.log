@@ -2016,3 +2016,9 @@
 [17:34:18] v10_hlb: 7 koşu için 76 tahmin yazıldı [Antalya 18:00 (mtp=29.2m, S=24%, G=100%), İzmir 19:00 (mtp=89.2m, S=0%, G=86%), İzmir 19:30 (mtp=119.2m, S=8%, G=100%), İzmir 20:00 (mtp=149.2m, S=30%, G=100%), İzmir 20:30 (mtp=179.2m, S=12%, G=100%), İzmir 21:00 (mtp=209.2m, S=57%, G=100%), İzmir 21:30 (mtp=239.2m, S=53%, G=100%)]
 [virtual_bayi] place-late (İzmir): 8 yeni kupon
 [virtual_bayi] place-live: 0 yeni bahis (C_canli_v10)
+[17:35:31] Canlı döngü aktif (bitiş epoch=1797624000)
+[17:36:46] AGF izleme: 2 şehir (Antalya, İzmir)
+[17:42:20] AGF izleme: 2 şehir (Antalya, İzmir)
+[virtual_bayi] live-results: 1 yeni sonuç/altılı yazıldı
+[virtual_bayi] settle: 19 bahis sonuçlandı, 0 boş (oynanmamış) sayıldı
+[virtual_bayi] place-live: 0 yeni bahis (C_canli_v10)

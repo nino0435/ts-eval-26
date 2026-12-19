@@ -2227,3 +2227,6 @@
 [16:48:47] v10_hlb: 11 koşu için 103 tahmin yazıldı [Adana 17:00 (mtp=14.7m, S=50%, G=100%), Adana 17:30 (mtp=44.7m, S=40%, G=100%), İstanbul 17:45 (mtp=59.7m, S=78%, G=100%), Adana 18:00 (mtp=74.7m, S=56%, G=100%), İstanbul 18:30 (mtp=104.7m, S=44%, G=100%), İstanbul 19:00 (mtp=134.7m, S=70%, G=100%), İstanbul 19:30 (mtp=164.7m, S=42%, G=100%), İstanbul 20:00 (mtp=194.7m, S=86%, G=100%), İstanbul 20:30 (mtp=224.7m, S=43%, G=100%), İstanbul 21:00 (mtp=254.7m, S=77%, G=100%), İstanbul 21:30 (mtp=284.7m, S=21%, G=93%)]
 [virtual_bayi] place-late (İstanbul): 14 yeni kupon
 [virtual_bayi] place-live: 0 yeni bahis (C_canli_v10)
+[virtual_bayi] live-results: 1 yeni sonuç/altılı yazıldı
+[virtual_bayi] settle: 14 bahis sonuçlandı, 2 boş (oynanmamış) sayıldı
+[virtual_bayi] place-live: 0 yeni bahis (C_canli_v10)

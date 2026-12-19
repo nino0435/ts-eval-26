@@ -2132,3 +2132,17 @@
 [virtual_bayi] place-a toplam: 178 yeni bahis
 [virtual_bayi] settle: 159 bahis sonuçlandı, 19 boş (oynanmamış) sayıldı
 [09:40:59] Günlük güncelleme başlıyor (2026-12-19)...
+[09:43:44] tjk güncellendi (2026-12-18 sonuç=15, 2026-12-19 koşu=16)
+[09:44:27] yenibeygir güncellendi (2026-12-17..2026-12-18: yeni_koşu=31, hız_dolu=0)
+[10:02:08] yenibeygir galop güncellendi (2026-12-13..2026-12-19: koşu=112 at=1165 galop=11553 (yeni=510) eşleşmeyen_at=0 hata=0)
+[10:10:58] prewarm v7_tcjp: hazır (2026-12-19, satır=639605, 506.1s)
+[10:19:05] prewarm v8_an: hazır (2026-12-19, satır=639605, 486.3s)
+[10:28:01] prewarm v9_kssb: hazır (2026-12-19, satır=639605, 536.3s)
+[10:37:18] prewarm v10_hlb: hazır (2026-12-19, satır=639605, 556.6s)
+[virtual_bayi] settle: 0 bahis sonuçlandı, 0 boş (oynanmamış) sayıldı
+[virtual_bayi] sabah tahmini çalıştırılıyor: /opt/hostedtoolcache/Python/3.14.11/x64/bin/python /home/runner/work/ts-eval-26/ts-eval-26/scripts/forward_v5.py --date 2026-12-19 --db data/ganyan.db --out data/forward_models/2026-12-19_vb_morning.db --models fund_06,v10_hlb --model-cache-dir data/forward_models --due-max-min 100000000 --once
+[10:44:37] fund_06: 16 koşu için 146 tahmin yazıldı [Adana 14:30 (mtp=232.5m, S=25%, G=75%), Adana 15:00 (mtp=262.5m, S=80%, G=100%), Adana 15:30 (mtp=292.5m, S=80%, G=100%), Adana 16:00 (mtp=322.5m, S=56%, G=78%), Adana 16:30 (mtp=352.5m, S=22%, G=100%), Adana 17:00 (mtp=382.5m, S=50%, G=100%), Adana 17:30 (mtp=412.5m, S=40%, G=100%), İstanbul 17:45 (mtp=427.5m, S=78%, G=100%), Adana 18:00 (mtp=442.5m, S=50%, G=90%), İstanbul 18:30 (mtp=472.5m, S=44%, G=100%), İstanbul 19:00 (mtp=502.5m, S=70%, G=100%), İstanbul 19:30 (mtp=532.5m, S=46%, G=100%), İstanbul 20:00 (mtp=562.5m, S=86%, G=100%), İstanbul 20:30 (mtp=592.5m, S=43%, G=100%), İstanbul 21:00 (mtp=622.5m, S=77%, G=100%), İstanbul 21:30 (mtp=652.5m, S=21%, G=93%)]
+[10:44:37] v10_hlb: 16 koşu için 146 tahmin yazıldı [Adana 14:30 (mtp=232.5m, S=25%, G=75%), Adana 15:00 (mtp=262.5m, S=80%, G=100%), Adana 15:30 (mtp=292.5m, S=80%, G=100%), Adana 16:00 (mtp=322.5m, S=56%, G=78%), Adana 16:30 (mtp=352.5m, S=22%, G=100%), Adana 17:00 (mtp=382.5m, S=50%, G=100%), Adana 17:30 (mtp=412.5m, S=40%, G=100%), İstanbul 17:45 (mtp=427.5m, S=78%, G=100%), Adana 18:00 (mtp=442.5m, S=50%, G=90%), İstanbul 18:30 (mtp=472.5m, S=44%, G=100%), İstanbul 19:00 (mtp=502.5m, S=70%, G=100%), İstanbul 19:30 (mtp=532.5m, S=46%, G=100%), İstanbul 20:00 (mtp=562.5m, S=86%, G=100%), İstanbul 20:30 (mtp=592.5m, S=43%, G=100%), İstanbul 21:00 (mtp=622.5m, S=77%, G=100%), İstanbul 21:30 (mtp=652.5m, S=21%, G=93%)]
+[virtual_bayi] place-b (B_sabah_fund06): 16 koşu, 62 yeni bahis
+[virtual_bayi] place-b (B_sabah_v10): 16 koşu, 50 yeni bahis
+[virtual_bayi] place-b (B_sabah_v10): 21 diğer tür bahsi

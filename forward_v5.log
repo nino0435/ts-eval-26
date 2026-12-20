@@ -2478,3 +2478,7 @@
 [16:47:48] v10_hlb: 11 koşu için 104 tahmin yazıldı [İzmir 17:00 (mtp=15.0m, S=62%, G=100%), İzmir 17:30 (mtp=45.0m, S=33%, G=100%), Adana 17:45 (mtp=60.0m, S=0%, G=88%), İzmir 18:00 (mtp=75.0m, S=38%, G=100%), Adana 18:30 (mtp=105.0m, S=80%, G=100%), Adana 19:00 (mtp=135.0m, S=11%, G=78%), Adana 19:30 (mtp=165.0m, S=46%, G=100%), Adana 20:00 (mtp=195.0m, S=30%, G=100%), Adana 20:30 (mtp=225.0m, S=89%, G=100%), Adana 21:00 (mtp=255.0m, S=12%, G=100%), Adana 21:30 (mtp=285.0m, S=60%, G=93%)]
 [virtual_bayi] place-late (Adana): 14 yeni kupon
 [virtual_bayi] place-live: 0 yeni bahis (C_canli_v10)
+[16:50:26] AGF izleme: 2 şehir (Adana, İzmir)
+[virtual_bayi] live-results: 1 yeni sonuç/altılı yazıldı
+[virtual_bayi] settle: 13 bahis sonuçlandı, 10 boş (oynanmamış) sayıldı
+[virtual_bayi] place-live: 0 yeni bahis (C_canli_v10)

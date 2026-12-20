@@ -2018,3 +2018,7 @@
 [17:56:42] v10_hlb: 1 koşu için 13 tahmin yazıldı [İzmir 18:00 (mtp=7.2m, S=38%, G=100%)]
 [17:56:42] fund_06: 1 koşu için 13 tahmin yazıldı [İzmir 18:00 (mtp=7.2m, S=38%, G=100%)]
 [virtual_bayi] place-live: 10 yeni bahis (C_canli_v10)
+[17:58:01] AGF izleme: 2 şehir (Adana, İzmir)
+[virtual_bayi] live-results: 1 yeni sonuç/altılı yazıldı
+[virtual_bayi] settle: 10 bahis sonuçlandı, 3 boş (oynanmamış) sayıldı
+[virtual_bayi] place-live: 0 yeni bahis (C_canli_v10)

@@ -608,6 +608,43 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Üyesiz (Apple/Google ile giriş yapan) hesapların sanal kasası. Sahibi yalnız
+    // varsayılan değerle (100 TL, sınırsız değil, limitsiz) bir kez oluşturabilir;
+    // sonraki tüm değişiklikleri yalnız aktif yönetici yapar. members ile yetki ilişkisi yoktur.
+    function isValidWalletFields(data) {
+      return data.keys().hasOnly(['wallet_granted_tl', 'wallet_unlimited', 'limits', 'createdAt']) &&
+        data.keys().hasAll(['wallet_granted_tl', 'wallet_unlimited', 'limits', 'createdAt']) &&
+        data.wallet_granted_tl is number &&
+        data.wallet_granted_tl >= 0 &&
+        data.wallet_granted_tl <= 100000000 &&
+        data.wallet_unlimited is bool &&
+        isValidLimits(data.limits) &&
+        data.createdAt is timestamp;
+    }
+
+    function isDefaultPublicWallet(data) {
+      return data.wallet_granted_tl == 100 &&
+        data.wallet_unlimited == false &&
+        data.limits.daily == null &&
+        data.limits.weekly == null &&
+        data.limits.monthly == null &&
+        data.limits.yearly == null &&
+        data.createdAt == request.time;
+    }
+
+    match /wallets/{uid} {
+      allow get: if isOwner(uid) || isActiveAdmin();
+      allow list: if false;
+      allow create: if isValidMemberId(uid) && (
+        (isOwner(uid) && isValidWalletFields(request.resource.data) && isDefaultPublicWallet(request.resource.data)) ||
+        (isActiveAdmin() && isValidWalletFields(request.resource.data) && request.resource.data.createdAt == request.time)
+      );
+      allow update: if isActiveAdmin() &&
+        isValidWalletFields(request.resource.data) &&
+        request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if false;
+    }
+
     // Admin-SDK-published tiered feeds:
     //   - free_latest: public guest read
     //   - latest: Pro / Kurucu / Admin only

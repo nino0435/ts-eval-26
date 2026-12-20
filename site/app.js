@@ -71,6 +71,8 @@ const signed = (n) => `${Math.round(n) > 0 ? "+" : ""}${whole.format(Math.round(
 
 let currentUser = null;
 let currentMember = null;
+let publicWallet = null;
+let unsubPublicWallet = null;
 let isLegacyMember = false;
 let currentEntitlement = null;
 let hasProClaim = false;
@@ -194,11 +196,40 @@ const PERIOD_KEYS = [
   ["yearly", "Yıllık"],
 ];
 
+// Üyesiz hesapların varsayılan sanal kasası; wallets/{uid} yoksa ya da okunamazsa kullanılır.
+const PUBLIC_WALLET_DEFAULT = {
+  wallet_granted_tl: 100,
+  wallet_unlimited: false,
+  limits: { daily: null, weekly: null, monthly: null, yearly: null },
+};
+
 function myWalletStatus() {
-  if (!isLegacyMember) {
+  if (isLegacyMember) {
+    return computeWalletStatus(currentMember, savedCoupons, dayResults);
+  }
+  if (!currentUser) {
     return computeWalletStatus({ wallet_unlimited: true, limits: {} }, savedCoupons, dayResults);
   }
-  return computeWalletStatus(currentMember, savedCoupons, dayResults);
+  return computeWalletStatus(publicWallet ?? PUBLIC_WALLET_DEFAULT, savedCoupons, dayResults);
+}
+
+function subscribePublicWallet(uid) {
+  if (unsubPublicWallet) unsubPublicWallet();
+  const ref = doc(db, "wallets", uid);
+  unsubPublicWallet = onSnapshot(
+    ref,
+    (snap) => {
+      if (!snap.exists()) {
+        // Yalnız varsayılan değeri kendisi açabilir; açılamazsa yerel 100 TL geçerli kalır.
+        setDoc(ref, { ...PUBLIC_WALLET_DEFAULT, createdAt: serverTimestamp() }).catch(() => {});
+        publicWallet = null;
+      } else {
+        publicWallet = snap.data();
+      }
+      draw();
+    },
+    () => { publicWallet = null; }
+  );
 }
 
 function parseOptionalLimit(str) {
@@ -1575,6 +1606,8 @@ function stopSession() {
   stopSupport();
   currentUser = null;
   currentMember = null;
+  if (unsubPublicWallet) { unsubPublicWallet(); unsubPublicWallet = null; }
+  publicWallet = null;
   myProfile = null;
   isLegacyMember = false;
   currentEntitlement = null;
@@ -1664,6 +1697,7 @@ onAuthStateChanged(auth, async (user) => {
       if (isNew) extra.created_at = serverTimestamp();
       setDoc(profRef, profilePayload(user, extra), { merge: true }).catch(() => {});
       subscribePublicUserAccess(user.uid);
+      subscribePublicWallet(user.uid);
     }
 
     currentUser = user;
@@ -3498,10 +3532,14 @@ async function openWalletModal(member) {
   let memberCoupons = [];
   let memberLedger = [];
   try {
-    const [cSnap, lSnap] = await Promise.all([
+    const [cSnap, lSnap, wSnap] = await Promise.all([
       getDocs(query(collection(db, "users", member.uid, "coupons"), orderBy("created_at", "desc"), limit(500))),
       getDocs(query(collection(db, "users", member.uid, "ledger"), orderBy("created_at", "desc"), limit(15))),
+      member.isPublic ? getDoc(doc(db, "wallets", member.uid)) : null,
     ]);
+    if (member.isPublic) {
+      member = { ...member, ...(wSnap.exists() ? wSnap.data() : PUBLIC_WALLET_DEFAULT) };
+    }
     memberCoupons = cSnap.docs.map((d) => {
       const raw = d.data();
       return { id: d.id, ...raw, created_at_ms: raw.created_at?.toMillis ? raw.created_at.toMillis() : null };
@@ -3667,11 +3705,12 @@ async function openWalletModal(member) {
     saveBtn.textContent = "Kaydediliyor…";
     try {
       const batch = writeBatch(db);
-      batch.update(doc(db, "members", member.uid), {
-        wallet_granted_tl: nextGranted,
-        wallet_unlimited: unlim,
-        limits: newLimits,
-      });
+      const walletFields = { wallet_granted_tl: nextGranted, wallet_unlimited: unlim, limits: newLimits };
+      if (member.isPublic) {
+        batch.set(doc(db, "wallets", member.uid), { ...walletFields, createdAt: member.createdAt ?? serverTimestamp() });
+      } else {
+        batch.update(doc(db, "members", member.uid), walletFields);
+      }
       if (!unlim && delta !== 0) {
         const txRef = doc(collection(db, "users", member.uid, "ledger"));
         batch.set(txRef, {
@@ -4620,7 +4659,8 @@ function accountRow(a) {
       )
     ),
     el("div", "acc-actions",
-      m ? btn("Kasa / Limit", "btn sm", () => openWalletModal(m)) : null,
+      m ? btn("Kasa / Limit", "btn sm", () => openWalletModal(m))
+        : btn("Kasa / Limit", "btn sm", () => openWalletModal({ ...a, isPublic: true })),
       isSelf ? el("span", "badge", "Siz") : null,
       m && !isSelf ? btn("Şifre ver", "btn sm", () => openPasswordDialog(m)) : null,
       isSelf ? null : btn(active ? "Pasif yap" : "Etkinleştir", "btn sm",

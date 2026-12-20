@@ -178,6 +178,7 @@ export const deleteMyAccount = onCall(
     await db.recursiveDelete(db.doc(`users/${uid}`));
     await db.doc(`user_profiles/${uid}`).delete();
     await db.doc(`entitlements/${uid}`).delete();
+    await db.doc(`wallets/${uid}`).delete();
     await auth.deleteUser(uid);
     return { ok: true };
   }
@@ -312,6 +313,7 @@ export const adminDeleteAccount = onCall(
     await db.doc(`entitlements/${target}`).delete();
     await db.doc(`members/${target}`).delete();
     await db.doc(`member_contacts/${target}`).delete();
+    await db.doc(`wallets/${target}`).delete();
     await auth.deleteUser(target);
     return { ok: true };
   }

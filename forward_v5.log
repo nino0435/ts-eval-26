@@ -2235,3 +2235,7 @@
 [16:55:42] v10_hlb: 1 koşu için 12 tahmin yazıldı [Bursa 17:00 (mtp=8.0m, S=17%, G=100%)]
 [16:55:42] fund_06: 1 koşu için 12 tahmin yazıldı [Bursa 17:00 (mtp=8.0m, S=17%, G=100%)]
 [virtual_bayi] place-live: 8 yeni bahis (C_canli_v10)
+[16:57:10] AGF izleme: 1 şehir (Bursa)
+[17:04:06] v10_hlb: 8 koşu için 91 tahmin yazıldı [Şanlıurfa 18:00 (mtp=59.5m, S=36%, G=73%), Şanlıurfa 18:30 (mtp=89.5m, S=27%, G=82%), Şanlıurfa 19:00 (mtp=119.5m, S=33%, G=100%), Şanlıurfa 19:30 (mtp=149.5m, S=45%, G=82%), Şanlıurfa 20:00 (mtp=179.5m, S=17%, G=83%), Şanlıurfa 20:30 (mtp=209.5m, S=58%, G=50%), Şanlıurfa 21:00 (mtp=239.5m, S=36%, G=82%), Şanlıurfa 21:30 (mtp=269.5m, S=7%, G=93%)]
+[virtual_bayi] place-late (Şanlıurfa): 14 yeni kupon
+[virtual_bayi] place-live: 0 yeni bahis (C_canli_v10)

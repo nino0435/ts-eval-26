@@ -9,13 +9,14 @@ import argparse
 import base64
 import datetime as dt
 import json
+import os
 import subprocess
 import sys
 from zoneinfo import ZoneInfo
 
 IST = ZoneInfo("Europe/Istanbul")
 OWNER = "nino0435"
-REPO = "nino0435/ganyan-model"
+REPO = os.environ.get("GITHUB_REPOSITORY", "nino0435/ts-eval-26")
 LABEL = "bekci"
 
 # Cloud Scheduler tetik saatleri (Europe/Istanbul) — ops/setup_cloud_scheduler.sh ile aynı olmalı.
@@ -90,10 +91,9 @@ def _budget_used():
         return None
 
 
-def _open_issue():
-    out = _gh("issue", "list", "--repo", REPO, "--label", LABEL, "--state", "open", "--json", "number", "--limit", "1")
-    items = json.loads(out)
-    return items[0]["number"] if items else None
+def _open_issues():
+    out = _gh("issue", "list", "--repo", REPO, "--label", LABEL, "--state", "open", "--json", "number", "--limit", "20")
+    return [item["number"] for item in json.loads(out)]
 
 
 def main():
@@ -120,15 +120,16 @@ def main():
     if args.dry:
         return 0
 
-    num = _open_issue()
-    if problems and num is None:
+    open_nums = _open_issues()
+    if problems and not open_nums:
         _gh("label", "create", LABEL, "--repo", REPO, "--color", "d73a4a", "--description", "Ganyan bekçi uyarısı", check=False)
         body = f"@{OWNER} ganyan sistemi duruyor olabilir ({now.astimezone(IST):%d.%m.%Y %H:%M}):\n\n- " + "\n- ".join(problems)
         body += "\n\nKontrol: Cloud Scheduler işleri, GitHub Actions çalışmaları. Sorun kalkınca bu issue kendiliğinden kapanır."
         print("issue:", _gh("issue", "create", "--repo", REPO, "--label", LABEL, "--title", "Ganyan durmuş olabilir", "--body", body).strip())
-    elif not problems and num is not None:
-        _gh("issue", "close", str(num), "--repo", REPO, "--comment", "Sorun kalktı; çalışmalar normale döndü.")
-        print("issue kapatıldı:", num)
+    elif not problems and open_nums:
+        for num in open_nums:
+            _gh("issue", "close", str(num), "--repo", REPO, "--comment", "Sorun kalktı; çalışmalar normale döndü.")
+            print("issue kapatıldı:", num)
     return 0
 
 

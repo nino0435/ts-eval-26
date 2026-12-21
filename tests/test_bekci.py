@@ -83,3 +83,26 @@ def test_pat_expiry_warns_in_last_week():
     first = dt.datetime.combine(bekci.PAT_EXPIRES, dt.time(10, 10), IST) - dt.timedelta(days=bekci.PAT_WARN_DAYS)
     assert any("erişim anahtarı" in x for x in bekci.find_problems(first, []))
     assert not any("erişim anahtarı" in x for x in bekci.find_problems(first - dt.timedelta(days=1), []))
+
+
+def test_repo_name_and_closes_all_open_issues(monkeypatch):
+    assert bekci.REPO == "nino0435/ts-eval-26"
+
+    closed = []
+
+    def fake_gh(*args, check=True):
+        if args[:2] == ("run", "list"):
+            return "[]"
+        if args[:2] == ("issue", "list"):
+            return '[{"number": 7}, {"number": 6}, {"number": 2}]'
+        if args[:2] == ("issue", "close"):
+            closed.append(args[2])
+            return ""
+        raise AssertionError(f"Beklenmeyen gh çağrısı: {args}")
+
+    monkeypatch.setattr(bekci, "_gh", fake_gh)
+    monkeypatch.setattr(bekci, "find_problems", lambda now, runs, budget=None: [])
+    monkeypatch.setattr("sys.argv", ["bekci.py"])
+
+    assert bekci.main() == 0
+    assert closed == ["7", "6", "2"]

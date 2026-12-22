@@ -2465,3 +2465,10 @@
 [16:49:19] v10_hlb: 11 koşu için 132 tahmin yazıldı [Adana 17:00 (mtp=13.8m, S=67%, G=83%), Adana 17:30 (mtp=43.8m, S=25%, G=100%), Antalya 17:45 (mtp=58.8m, S=21%, G=86%), Adana 18:00 (mtp=73.8m, S=22%, G=89%), Antalya 18:30 (mtp=103.8m, S=38%, G=100%), Antalya 19:00 (mtp=133.8m, S=55%, G=100%), Antalya 19:30 (mtp=163.8m, S=33%, G=100%), Antalya 20:00 (mtp=193.8m, S=50%, G=100%), Antalya 20:30 (mtp=223.8m, S=12%, G=88%), Antalya 21:00 (mtp=253.8m, S=15%, G=100%), Antalya 21:30 (mtp=283.8m, S=13%, G=87%)]
 [virtual_bayi] place-late (Antalya): 14 yeni kupon
 [virtual_bayi] place-live: 0 yeni bahis (C_canli_v10)
+[16:51:58] AGF izleme: 2 şehir (Adana, Antalya)
+[16:56:44] v7_tcjp: 1 koşu için 12 tahmin yazıldı [Adana 17:00 (mtp=6.6m, S=67%, G=83%)]
+[16:56:44] v8_an: 1 koşu için 12 tahmin yazıldı [Adana 17:00 (mtp=6.6m, S=67%, G=83%)]
+[16:56:44] v9_kssb: 1 koşu için 12 tahmin yazıldı [Adana 17:00 (mtp=6.6m, S=67%, G=83%)]
+[16:56:44] v10_hlb: 1 koşu için 12 tahmin yazıldı [Adana 17:00 (mtp=6.6m, S=67%, G=83%)]
+[16:56:44] fund_06: 1 koşu için 12 tahmin yazıldı [Adana 17:00 (mtp=6.6m, S=67%, G=83%)]
+[virtual_bayi] place-live: 8 yeni bahis (C_canli_v10)

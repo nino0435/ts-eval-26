@@ -107,41 +107,41 @@
 
 | Kumarbaz | Kasa (TL) | Sonuçlanan | İsabet | Bekleyen | Boş (oynanmamış) |
 |---|---:|---:|---:|---:|---:|
-| Temkinli Tarık | 8,338 | 95 | 33.7% | 0 | 1 |
-| Cesur Cemal | 8,548 | 94 | 9.6% | 0 | 2 |
-| Bitik Bilal | 0 | 10 | 20.0% | 0 | 128 |
-| Mantıklı Mehmet | 8,180 | 100 | 37.0% | 0 | 0 |
-| Değerci Deniz | 11,720 | 149 | 16.8% | 0 | 1 |
-| Stratejik Selin | 14,433 | 118 | 17.8% | 0 | 26 |
-| Plase Pınar | 9,572 | 53 | 62.3% | 0 | 47 |
-| Dengeli Derya | 9,165 | 99 | 26.3% | 0 | 51 |
-| İkili İlhan | 8,845 | 81 | 17.3% | 0 | 19 |
-| Sıralı Sibel | 11,310 | 100 | 18.0% | 0 | 0 |
-| Üçlü Ümit | 9,283 | 68 | 14.7% | 0 | 32 |
-| Çifte Çağla | 7,615 | 100 | 11.0% | 0 | 0 |
-| Rastgele Remzi | 10,148 | 96 | 17.7% | 0 | 4 |
-| Altılı Ayşe | 13,333 | 24 | 4.2% | 0 | 0 |
-| Kuponcu Kemal | 6,469 | 23 | 4.3% | 1 | 0 |
+| Temkinli Tarık | 8,338 | 95 | 33.7% | 4 | 1 |
+| Cesur Cemal | 8,548 | 94 | 9.6% | 4 | 2 |
+| Bitik Bilal | 0 | 10 | 20.0% | 6 | 128 |
+| Mantıklı Mehmet | 8,180 | 100 | 37.0% | 4 | 0 |
+| Değerci Deniz | 11,720 | 149 | 16.8% | 6 | 1 |
+| Stratejik Selin | 14,433 | 118 | 17.8% | 6 | 26 |
+| Plase Pınar | 9,572 | 53 | 62.3% | 4 | 47 |
+| Dengeli Derya | 9,165 | 99 | 26.3% | 6 | 51 |
+| İkili İlhan | 8,845 | 81 | 17.3% | 4 | 19 |
+| Sıralı Sibel | 11,310 | 100 | 18.0% | 4 | 0 |
+| Üçlü Ümit | 9,283 | 68 | 14.7% | 4 | 32 |
+| Çifte Çağla | 7,615 | 100 | 11.0% | 4 | 0 |
+| Rastgele Remzi | 10,148 | 96 | 17.7% | 4 | 4 |
+| Altılı Ayşe | 13,333 | 24 | 4.2% | 1 | 0 |
+| Kuponcu Kemal | 6,469 | 23 | 4.3% | 2 | 0 |
 
 ## Track B-v10 (sabah + v10_hlb)
 
 | Kumarbaz | Kasa (TL) | Sonuçlanan | İsabet | Bekleyen | Boş (oynanmamış) |
 |---|---:|---:|---:|---:|---:|
-| Temkinli Tarık | 8,808 | 79 | 36.7% | 0 | 1 |
-| Cesur Cemal | 8,942 | 79 | 10.1% | 0 | 1 |
-| Bitik Bilal | 0 | 29 | 27.6% | 0 | 85 |
-| Mantıklı Mehmet | 8,868 | 80 | 38.8% | 0 | 0 |
-| Değerci Deniz | 11,632 | 54 | 22.2% | 0 | 0 |
-| Stratejik Selin | 11,307 | 54 | 22.2% | 0 | 0 |
-| Plase Pınar | 9,532 | 50 | 56.0% | 0 | 30 |
-| Dengeli Derya | 10,150 | 31 | 38.7% | 0 | 23 |
-| İkili İlhan | 9,290 | 64 | 15.6% | 0 | 16 |
-| Sıralı Sibel | 8,715 | 80 | 11.2% | 0 | 0 |
-| Üçlü Ümit | 8,642 | 47 | 10.6% | 0 | 33 |
-| Çifte Çağla | 7,900 | 80 | 8.8% | 0 | 0 |
-| Rastgele Remzi | 8,918 | 77 | 16.9% | 0 | 3 |
-| Altılı Ayşe | 4,373 | 37 | 5.4% | 1 | 0 |
-| Kuponcu Kemal | 5,478 | 38 | 7.9% | 0 | 0 |
+| Temkinli Tarık | 8,808 | 79 | 36.7% | 4 | 1 |
+| Cesur Cemal | 8,942 | 79 | 10.1% | 4 | 1 |
+| Bitik Bilal | 0 | 29 | 27.6% | 6 | 85 |
+| Mantıklı Mehmet | 8,868 | 80 | 38.8% | 4 | 0 |
+| Değerci Deniz | 11,632 | 54 | 22.2% | 3 | 0 |
+| Stratejik Selin | 11,307 | 54 | 22.2% | 3 | 0 |
+| Plase Pınar | 9,532 | 50 | 56.0% | 4 | 30 |
+| Dengeli Derya | 10,150 | 31 | 38.7% | 3 | 23 |
+| İkili İlhan | 9,290 | 64 | 15.6% | 4 | 16 |
+| Sıralı Sibel | 8,715 | 80 | 11.2% | 4 | 0 |
+| Üçlü Ümit | 8,642 | 47 | 10.6% | 4 | 33 |
+| Çifte Çağla | 7,900 | 80 | 8.8% | 4 | 0 |
+| Rastgele Remzi | 8,918 | 77 | 16.9% | 4 | 3 |
+| Altılı Ayşe | 4,373 | 37 | 5.4% | 2 | 0 |
+| Kuponcu Kemal | 5,478 | 38 | 7.9% | 1 | 0 |
 
 ## Track C (canlı + v10_hlb)
 
@@ -167,17 +167,17 @@
 
 | Tür | Kumarbaz | Sonuçlanan | Tutan | Bekleyen | Tutanların resmî ikramiye toplamı (TL) |
 |---|---|---:|---:|---:|---:|
-| 3'LÜ GANYAN | Altılı Ayşe | 71 | 9 | 0 | 379.30 |
-| 3'LÜ GANYAN | Kuponcu Kemal | 71 | 9 | 0 | 379.30 |
-| 4'LÜ GANYAN | Altılı Ayşe | 40 | 3 | 0 | 394.18 |
-| 4'LÜ GANYAN | Kuponcu Kemal | 40 | 3 | 0 | 907.10 |
-| 5'Lİ GANYAN | Altılı Ayşe | 48 | 2 | 0 | 742.50 |
-| 5'Lİ GANYAN | Kuponcu Kemal | 48 | 4 | 0 | 2,639.99 |
-| 7'Lİ GANYAN | Altılı Ayşe | 13 | 1 | 0 | 3,964.20 |
-| 7'Lİ GANYAN | Kuponcu Kemal | 13 | 0 | 0 | 0.00 |
-| 7'Lİ PLASE | Altılı Ayşe | 31 | 1 | 0 | 58.50 |
-| 7'Lİ PLASE | Kuponcu Kemal | 31 | 1 | 0 | 58.50 |
-| PLASE İKİLİ | İkili İlhan | 142 | 18 | 0 | 151.60 |
-| SIRALI 5 Lİ BAHİS | Sıralı Sibel | 85 | 0 | 0 | 0.00 |
-| TABELA BAHİS | Üçlü Ümit | 52 | 0 | 0 | 0.00 |
-| TABELA BAHİS SIRASIZ | Üçlü Ümit | 52 | 2 | 0 | 39.74 |
+| 3'LÜ GANYAN | Altılı Ayşe | 71 | 9 | 2 | 379.30 |
+| 3'LÜ GANYAN | Kuponcu Kemal | 71 | 9 | 2 | 379.30 |
+| 4'LÜ GANYAN | Altılı Ayşe | 40 | 3 | 1 | 394.18 |
+| 4'LÜ GANYAN | Kuponcu Kemal | 40 | 3 | 1 | 907.10 |
+| 5'Lİ GANYAN | Altılı Ayşe | 48 | 2 | 1 | 742.50 |
+| 5'Lİ GANYAN | Kuponcu Kemal | 48 | 4 | 1 | 2,639.99 |
+| 7'Lİ GANYAN | Altılı Ayşe | 13 | 1 | 1 | 3,964.20 |
+| 7'Lİ GANYAN | Kuponcu Kemal | 13 | 0 | 1 | 0.00 |
+| 7'Lİ PLASE | Altılı Ayşe | 31 | 1 | 1 | 58.50 |
+| 7'Lİ PLASE | Kuponcu Kemal | 31 | 1 | 1 | 58.50 |
+| PLASE İKİLİ | İkili İlhan | 142 | 18 | 8 | 151.60 |
+| SIRALI 5 Lİ BAHİS | Sıralı Sibel | 85 | 0 | 6 | 0.00 |
+| TABELA BAHİS | Üçlü Ümit | 52 | 0 | 3 | 0.00 |
+| TABELA BAHİS SIRASIZ | Üçlü Ümit | 52 | 2 | 3 | 39.74 |

@@ -2252,3 +2252,8 @@
 [virtual_bayi] live-results: 2 yeni sonuç/altılı yazıldı
 [virtual_bayi] settle: 25 bahis sonuçlandı, 2 boş (oynanmamış) sayıldı
 [virtual_bayi] place-live: 0 yeni bahis (C_canli_v10)
+[17:34:42] Canlı döngü aktif (bitiş epoch=1798228800)
+[18:00:28] AGF izleme: 1 şehir (İzmir)
+[18:04:13] v10_hlb: 6 koşu için 65 tahmin yazıldı [İzmir 19:00 (mtp=59.3m, S=8%, G=92%), İzmir 19:30 (mtp=89.3m, S=0%, G=100%), İzmir 20:00 (mtp=119.3m, S=40%, G=100%), İzmir 20:30 (mtp=149.3m, S=12%, G=100%), İzmir 21:00 (mtp=179.3m, S=27%, G=82%), İzmir 21:30 (mtp=209.3m, S=23%, G=100%)]
+[virtual_bayi] place-late (İzmir): 8 yeni kupon
+[virtual_bayi] place-live: 0 yeni bahis (C_canli_v10)

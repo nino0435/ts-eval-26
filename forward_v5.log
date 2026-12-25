@@ -2257,3 +2257,18 @@
 [18:04:13] v10_hlb: 6 koşu için 65 tahmin yazıldı [İzmir 19:00 (mtp=59.3m, S=8%, G=92%), İzmir 19:30 (mtp=89.3m, S=0%, G=100%), İzmir 20:00 (mtp=119.3m, S=40%, G=100%), İzmir 20:30 (mtp=149.3m, S=12%, G=100%), İzmir 21:00 (mtp=179.3m, S=27%, G=82%), İzmir 21:30 (mtp=209.3m, S=23%, G=100%)]
 [virtual_bayi] place-late (İzmir): 8 yeni kupon
 [virtual_bayi] place-live: 0 yeni bahis (C_canli_v10)
+[18:06:41] AGF izleme: 1 şehir (İzmir)
+[18:12:11] AGF izleme: 1 şehir (İzmir)
+[18:17:35] AGF izleme: 1 şehir (İzmir)
+[18:23:06] AGF izleme: 1 şehir (İzmir)
+[18:28:31] AGF izleme: 1 şehir (İzmir)
+[18:33:52] AGF izleme: 1 şehir (İzmir)
+[18:39:11] AGF izleme: 1 şehir (İzmir)
+[18:44:37] AGF izleme: 1 şehir (İzmir)
+[18:50:01] AGF izleme: 1 şehir (İzmir)
+[18:55:50] v7_tcjp: 1 koşu için 12 tahmin yazıldı [İzmir 19:00 (mtp=7.7m, S=8%, G=92%)]
+[18:55:50] v8_an: 1 koşu için 12 tahmin yazıldı [İzmir 19:00 (mtp=7.7m, S=8%, G=92%)]
+[18:55:50] v9_kssb: 1 koşu için 12 tahmin yazıldı [İzmir 19:00 (mtp=7.7m, S=8%, G=92%)]
+[18:55:50] v10_hlb: 1 koşu için 12 tahmin yazıldı [İzmir 19:00 (mtp=7.7m, S=8%, G=92%)]
+[18:55:50] fund_06: 1 koşu için 12 tahmin yazıldı [İzmir 19:00 (mtp=7.7m, S=8%, G=92%)]
+[virtual_bayi] place-live: 7 yeni bahis (C_canli_v10)

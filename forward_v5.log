@@ -2248,3 +2248,7 @@
 [16:56:02] v10_hlb: 1 koşu için 12 tahmin yazıldı [Bursa 17:00 (mtp=7.8m, S=58%, G=100%)]
 [16:56:02] fund_06: 1 koşu için 12 tahmin yazıldı [Bursa 17:00 (mtp=7.8m, S=58%, G=100%)]
 [virtual_bayi] place-live: 7 yeni bahis (C_canli_v10)
+[16:57:25] AGF izleme: 1 şehir (Bursa)
+[virtual_bayi] live-results: 2 yeni sonuç/altılı yazıldı
+[virtual_bayi] settle: 25 bahis sonuçlandı, 2 boş (oynanmamış) sayıldı
+[virtual_bayi] place-live: 0 yeni bahis (C_canli_v10)

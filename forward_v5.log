@@ -2045,3 +2045,10 @@
 [virtual_bayi] live-results: 1 yeni sonuç/altılı yazıldı
 [virtual_bayi] settle: 12 bahis sonuçlandı, 5 boş (oynanmamış) sayıldı
 [virtual_bayi] place-live: 0 yeni bahis (C_canli_v10)
+[18:19:38] AGF izleme: 1 şehir (Şanlıurfa)
+[18:25:59] v7_tcjp: 1 koşu için 10 tahmin yazıldı [Şanlıurfa 18:30 (mtp=7.1m, S=30%, G=90%)]
+[18:25:59] v8_an: 1 koşu için 10 tahmin yazıldı [Şanlıurfa 18:30 (mtp=7.1m, S=30%, G=90%)]
+[18:25:59] v9_kssb: 1 koşu için 10 tahmin yazıldı [Şanlıurfa 18:30 (mtp=7.1m, S=30%, G=90%)]
+[18:25:59] v10_hlb: 1 koşu için 10 tahmin yazıldı [Şanlıurfa 18:30 (mtp=7.1m, S=30%, G=90%)]
+[18:25:59] fund_06: 1 koşu için 10 tahmin yazıldı [Şanlıurfa 18:30 (mtp=7.1m, S=30%, G=90%)]
+[virtual_bayi] place-live: 8 yeni bahis (C_canli_v10)

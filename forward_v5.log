@@ -2105,3 +2105,7 @@
 [19:54:57] v10_hlb: 1 koşu için 11 tahmin yazıldı [Şanlıurfa 20:00 (mtp=7.9m, S=36%, G=73%)]
 [19:54:57] fund_06: 1 koşu için 11 tahmin yazıldı [Şanlıurfa 20:00 (mtp=7.9m, S=36%, G=73%)]
 [virtual_bayi] place-live: 8 yeni bahis (C_canli_v10)
+[19:57:23] AGF izleme: 1 şehir (Şanlıurfa)
+[virtual_bayi] live-results: 1 yeni sonuç/altılı yazıldı
+[virtual_bayi] settle: 20 bahis sonuçlandı, 0 boş (oynanmamış) sayıldı
+[virtual_bayi] place-live: 0 yeni bahis (C_canli_v10)

@@ -2008,3 +2008,10 @@
 [16:49:55] v10_hlb: 11 koşu için 125 tahmin yazıldı [İstanbul 17:00 (mtp=14.1m, S=20%, G=60%), İstanbul 17:30 (mtp=44.1m, S=22%, G=78%), Şanlıurfa 17:45 (mtp=59.1m, S=0%, G=100%), İstanbul 18:00 (mtp=74.1m, S=17%, G=100%), Şanlıurfa 18:30 (mtp=104.1m, S=0%, G=91%), Şanlıurfa 19:00 (mtp=134.1m, S=0%, G=85%), Şanlıurfa 19:30 (mtp=164.1m, S=15%, G=92%), Şanlıurfa 20:00 (mtp=194.1m, S=42%, G=67%), Şanlıurfa 20:30 (mtp=224.1m, S=25%, G=88%), Şanlıurfa 21:00 (mtp=254.1m, S=11%, G=100%), Şanlıurfa 21:30 (mtp=284.1m, S=25%, G=94%)]
 [virtual_bayi] place-late (Şanlıurfa): 14 yeni kupon
 [virtual_bayi] place-live: 0 yeni bahis (C_canli_v10)
+[16:51:31] AGF izleme: 2 şehir (İstanbul, Şanlıurfa)
+[16:56:55] v7_tcjp: 1 koşu için 10 tahmin yazıldı [İstanbul 17:00 (mtp=7.1m, S=20%, G=60%)]
+[16:56:55] v8_an: 1 koşu için 10 tahmin yazıldı [İstanbul 17:00 (mtp=7.1m, S=20%, G=60%)]
+[16:56:55] v9_kssb: 1 koşu için 10 tahmin yazıldı [İstanbul 17:00 (mtp=7.1m, S=20%, G=60%)]
+[16:56:55] v10_hlb: 1 koşu için 10 tahmin yazıldı [İstanbul 17:00 (mtp=7.1m, S=20%, G=60%)]
+[16:56:55] fund_06: 1 koşu için 10 tahmin yazıldı [İstanbul 17:00 (mtp=7.1m, S=20%, G=60%)]
+[virtual_bayi] place-live: 8 yeni bahis (C_canli_v10)

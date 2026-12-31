@@ -2246,3 +2246,10 @@
 [16:19:54] v10_hlb: 13 koşu için 135 tahmin yazıldı [İzmir 16:30 (mtp=13.7m, S=25%, G=100%), İzmir 17:00 (mtp=43.7m, S=33%, G=100%), Antalya 17:15 (mtp=58.7m, S=9%, G=100%), İzmir 17:30 (mtp=73.7m, S=0%, G=100%), Antalya 17:45 (mtp=88.7m, S=25%, G=92%), İzmir 18:00 (mtp=103.7m, S=13%, G=93%), Antalya 18:30 (mtp=133.7m, S=11%, G=100%), Antalya 19:00 (mtp=163.7m, S=9%, G=100%), Antalya 19:30 (mtp=193.7m, S=33%, G=100%), Antalya 20:00 (mtp=223.7m, S=36%, G=100%), Antalya 20:30 (mtp=253.7m, S=0%, G=100%), Antalya 21:00 (mtp=283.7m, S=10%, G=100%), Antalya 21:30 (mtp=313.7m, S=6%, G=100%)]
 [virtual_bayi] place-late (Antalya): 16 yeni kupon
 [virtual_bayi] place-live: 0 yeni bahis (C_canli_v10)
+[16:21:29] AGF izleme: 2 şehir (Antalya, İzmir)
+[16:26:24] v7_tcjp: 1 koşu için 8 tahmin yazıldı [İzmir 16:30 (mtp=7.1m, S=25%, G=100%)]
+[16:26:24] v8_an: 1 koşu için 8 tahmin yazıldı [İzmir 16:30 (mtp=7.1m, S=25%, G=100%)]
+[16:26:24] v9_kssb: 1 koşu için 8 tahmin yazıldı [İzmir 16:30 (mtp=7.1m, S=25%, G=100%)]
+[16:26:24] v10_hlb: 1 koşu için 8 tahmin yazıldı [İzmir 16:30 (mtp=7.1m, S=25%, G=100%)]
+[16:26:24] fund_06: 1 koşu için 8 tahmin yazıldı [İzmir 16:30 (mtp=7.1m, S=25%, G=100%)]
+[virtual_bayi] place-live: 9 yeni bahis (C_canli_v10)

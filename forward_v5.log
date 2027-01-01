@@ -2439,3 +2439,21 @@
 [13:30:24] AGF izleme: 1 şehir (Antalya)
 [13:35:58] AGF izleme: 1 şehir (Antalya)
 [13:41:34] AGF izleme: 1 şehir (Antalya)
+[13:45:42] Canlı döngü aktif (bitiş epoch=1798813980)
+[13:46:50] AGF izleme: 1 şehir (Antalya)
+[13:52:17] AGF izleme: 1 şehir (Antalya)
+[13:57:48] AGF izleme: 1 şehir (Antalya)
+[14:03:16] AGF izleme: 1 şehir (Antalya)
+[14:08:42] AGF izleme: 1 şehir (Antalya)
+[14:14:14] AGF izleme: 1 şehir (Antalya)
+[14:19:43] AGF izleme: 1 şehir (Antalya)
+[14:24:25] UYARI: V7 sıcaklık (gamma) tablosunda 2027 yılı bulunamadı; en son yıl (2026) gamma=1.0310 kullanılıyor (yeniden kalibrasyon önerilir).
+[14:24:47] UYARI: V8 sıcaklık (gamma) tablosunda 2027 yılı bulunamadı; en son yıl (2026) gamma=1.0306 kullanılıyor (yeniden kalibrasyon önerilir).
+[14:25:10] UYARI: V9 sıcaklık (gamma) tablosunda 2027 yılı bulunamadı; en son yıl (2026) gamma=1.0309 kullanılıyor (yeniden kalibrasyon önerilir).
+[14:25:27] UYARI: V10 sıcaklık (gamma) tablosunda 2027 yılı bulunamadı; en son yıl (2026) gamma=1.0304 kullanılıyor (yeniden kalibrasyon önerilir).
+[14:25:29] v7_tcjp: 1 koşu için 9 tahmin yazıldı [Antalya 14:30 (mtp=8.0m, S=11%, G=100%)]
+[14:25:29] v8_an: 1 koşu için 9 tahmin yazıldı [Antalya 14:30 (mtp=8.0m, S=11%, G=100%)]
+[14:25:29] v9_kssb: 1 koşu için 9 tahmin yazıldı [Antalya 14:30 (mtp=8.0m, S=11%, G=100%)]
+[14:25:29] v10_hlb: 1 koşu için 9 tahmin yazıldı [Antalya 14:30 (mtp=8.0m, S=11%, G=100%)]
+[14:25:29] fund_06: 1 koşu için 9 tahmin yazıldı [Antalya 14:30 (mtp=8.0m, S=11%, G=100%)]
+[virtual_bayi] place-live: 9 yeni bahis (C_canli_v10)

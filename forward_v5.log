@@ -2052,3 +2052,14 @@
 [virtual_bayi] live-results: 2 yeni sonuç/altılı yazıldı
 [virtual_bayi] settle: 21 bahis sonuçlandı, 5 boş (oynanmamış) sayıldı
 [virtual_bayi] place-live: 0 yeni bahis (C_canli_v10)
+[17:20:50] AGF izleme: 1 şehir (Antalya)
+[17:24:31] UYARI: V7 sıcaklık (gamma) tablosunda 2027 yılı bulunamadı; en son yıl (2026) gamma=1.0310 kullanılıyor (yeniden kalibrasyon önerilir).
+[17:24:53] UYARI: V8 sıcaklık (gamma) tablosunda 2027 yılı bulunamadı; en son yıl (2026) gamma=1.0306 kullanılıyor (yeniden kalibrasyon önerilir).
+[17:25:16] UYARI: V9 sıcaklık (gamma) tablosunda 2027 yılı bulunamadı; en son yıl (2026) gamma=1.0309 kullanılıyor (yeniden kalibrasyon önerilir).
+[17:25:33] UYARI: V10 sıcaklık (gamma) tablosunda 2027 yılı bulunamadı; en son yıl (2026) gamma=1.0304 kullanılıyor (yeniden kalibrasyon önerilir).
+[17:25:35] v7_tcjp: 1 koşu için 9 tahmin yazıldı [Antalya 17:30 (mtp=7.9m, S=0%, G=100%)]
+[17:25:35] v8_an: 1 koşu için 9 tahmin yazıldı [Antalya 17:30 (mtp=7.9m, S=0%, G=100%)]
+[17:25:35] v9_kssb: 1 koşu için 9 tahmin yazıldı [Antalya 17:30 (mtp=7.9m, S=0%, G=100%)]
+[17:25:35] v10_hlb: 1 koşu için 9 tahmin yazıldı [Antalya 17:30 (mtp=7.9m, S=0%, G=100%)]
+[17:25:35] fund_06: 1 koşu için 9 tahmin yazıldı [Antalya 17:30 (mtp=7.9m, S=0%, G=100%)]
+[virtual_bayi] place-live: 8 yeni bahis (C_canli_v10)

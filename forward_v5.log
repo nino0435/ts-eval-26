@@ -2094,3 +2094,18 @@
 [virtual_bayi] live-results: 2 yeni sonuç/altılı yazıldı
 [virtual_bayi] settle: 19 bahis sonuçlandı, 2 boş (oynanmamış) sayıldı
 [virtual_bayi] place-live: 0 yeni bahis (C_canli_v10)
+[18:28:32] AGF izleme: 1 şehir (İzmir)
+[18:33:59] AGF izleme: 1 şehir (İzmir)
+[18:39:31] AGF izleme: 1 şehir (İzmir)
+[18:44:59] AGF izleme: 1 şehir (İzmir)
+[18:50:28] AGF izleme: 1 şehir (İzmir)
+[18:55:02] UYARI: V7 sıcaklık (gamma) tablosunda 2027 yılı bulunamadı; en son yıl (2026) gamma=1.0310 kullanılıyor (yeniden kalibrasyon önerilir).
+[18:55:23] UYARI: V8 sıcaklık (gamma) tablosunda 2027 yılı bulunamadı; en son yıl (2026) gamma=1.0306 kullanılıyor (yeniden kalibrasyon önerilir).
+[18:55:45] UYARI: V9 sıcaklık (gamma) tablosunda 2027 yılı bulunamadı; en son yıl (2026) gamma=1.0309 kullanılıyor (yeniden kalibrasyon önerilir).
+[18:55:59] UYARI: V10 sıcaklık (gamma) tablosunda 2027 yılı bulunamadı; en son yıl (2026) gamma=1.0304 kullanılıyor (yeniden kalibrasyon önerilir).
+[18:56:01] v7_tcjp: 1 koşu için 7 tahmin yazıldı [İzmir 19:00 (mtp=7.3m, S=14%, G=100%)]
+[18:56:01] v8_an: 1 koşu için 7 tahmin yazıldı [İzmir 19:00 (mtp=7.3m, S=14%, G=100%)]
+[18:56:01] v9_kssb: 1 koşu için 7 tahmin yazıldı [İzmir 19:00 (mtp=7.3m, S=14%, G=100%)]
+[18:56:01] v10_hlb: 1 koşu için 7 tahmin yazıldı [İzmir 19:00 (mtp=7.3m, S=14%, G=100%)]
+[18:56:01] fund_06: 1 koşu için 7 tahmin yazıldı [İzmir 19:00 (mtp=7.3m, S=14%, G=100%)]
+[virtual_bayi] place-live: 8 yeni bahis (C_canli_v10)

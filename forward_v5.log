@@ -2290,3 +2290,14 @@
 [virtual_bayi] live-results: 1 yeni sonuç/altılı yazıldı
 [virtual_bayi] settle: 8 bahis sonuçlandı, 4 boş (oynanmamış) sayıldı
 [virtual_bayi] place-live: 0 yeni bahis (C_canli_v10)
+[15:50:16] AGF izleme: 1 şehir (Adana)
+[15:55:05] UYARI: V7 sıcaklık (gamma) tablosunda 2027 yılı bulunamadı; en son yıl (2026) gamma=1.0310 kullanılıyor (yeniden kalibrasyon önerilir).
+[15:55:31] UYARI: V8 sıcaklık (gamma) tablosunda 2027 yılı bulunamadı; en son yıl (2026) gamma=1.0306 kullanılıyor (yeniden kalibrasyon önerilir).
+[15:55:57] UYARI: V9 sıcaklık (gamma) tablosunda 2027 yılı bulunamadı; en son yıl (2026) gamma=1.0309 kullanılıyor (yeniden kalibrasyon önerilir).
+[15:56:13] UYARI: V10 sıcaklık (gamma) tablosunda 2027 yılı bulunamadı; en son yıl (2026) gamma=1.0304 kullanılıyor (yeniden kalibrasyon önerilir).
+[15:56:15] v7_tcjp: 1 koşu için 6 tahmin yazıldı [Adana 16:00 (mtp=7.4m, S=50%, G=83%)]
+[15:56:15] v8_an: 1 koşu için 6 tahmin yazıldı [Adana 16:00 (mtp=7.4m, S=50%, G=83%)]
+[15:56:15] v9_kssb: 1 koşu için 6 tahmin yazıldı [Adana 16:00 (mtp=7.4m, S=50%, G=83%)]
+[15:56:15] v10_hlb: 1 koşu için 6 tahmin yazıldı [Adana 16:00 (mtp=7.4m, S=50%, G=83%)]
+[15:56:15] fund_06: 1 koşu için 6 tahmin yazıldı [Adana 16:00 (mtp=7.4m, S=50%, G=83%)]
+[virtual_bayi] place-live: 9 yeni bahis (C_canli_v10)

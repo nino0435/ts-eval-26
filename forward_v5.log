@@ -2408,3 +2408,14 @@
 [virtual_bayi] live-results: 1 yeni sonuç/altılı yazıldı
 [virtual_bayi] settle: 10 bahis sonuçlandı, 2 boş (oynanmamış) sayıldı
 [virtual_bayi] place-live: 0 yeni bahis (C_canli_v10)
+[19:21:47] AGF izleme: 1 şehir (İstanbul)
+[19:25:39] UYARI: V7 sıcaklık (gamma) tablosunda 2027 yılı bulunamadı; en son yıl (2026) gamma=1.0310 kullanılıyor (yeniden kalibrasyon önerilir).
+[19:26:04] UYARI: V8 sıcaklık (gamma) tablosunda 2027 yılı bulunamadı; en son yıl (2026) gamma=1.0306 kullanılıyor (yeniden kalibrasyon önerilir).
+[19:26:29] UYARI: V9 sıcaklık (gamma) tablosunda 2027 yılı bulunamadı; en son yıl (2026) gamma=1.0309 kullanılıyor (yeniden kalibrasyon önerilir).
+[19:26:43] UYARI: V10 sıcaklık (gamma) tablosunda 2027 yılı bulunamadı; en son yıl (2026) gamma=1.0304 kullanılıyor (yeniden kalibrasyon önerilir).
+[19:26:45] v7_tcjp: 1 koşu için 10 tahmin yazıldı [İstanbul 19:30 (mtp=6.8m, S=10%, G=90%)]
+[19:26:45] v8_an: 1 koşu için 10 tahmin yazıldı [İstanbul 19:30 (mtp=6.8m, S=10%, G=90%)]
+[19:26:45] v9_kssb: 1 koşu için 10 tahmin yazıldı [İstanbul 19:30 (mtp=6.8m, S=10%, G=90%)]
+[19:26:45] v10_hlb: 1 koşu için 10 tahmin yazıldı [İstanbul 19:30 (mtp=6.8m, S=10%, G=90%)]
+[19:26:45] fund_06: 1 koşu için 10 tahmin yazıldı [İstanbul 19:30 (mtp=6.8m, S=10%, G=90%)]
+[virtual_bayi] place-live: 8 yeni bahis (C_canli_v10)

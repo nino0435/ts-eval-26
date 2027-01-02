@@ -2354,3 +2354,8 @@
 [17:26:12] v10_hlb: 1 koşu için 7 tahmin yazıldı [Adana 17:30 (mtp=7.4m, S=86%, G=86%)]
 [17:26:12] fund_06: 1 koşu için 7 tahmin yazıldı [Adana 17:30 (mtp=7.4m, S=86%, G=86%)]
 [virtual_bayi] place-live: 7 yeni bahis (C_canli_v10)
+[17:28:44] AGF izleme: 1 şehir (Adana)
+[17:33:34] UYARI: V10 sıcaklık (gamma) tablosunda 2027 yılı bulunamadı; en son yıl (2026) gamma=1.0304 kullanılıyor (yeniden kalibrasyon önerilir).
+[17:33:35] v10_hlb: 7 koşu için 60 tahmin yazıldı [Adana 18:00 (mtp=29.9m, S=8%, G=100%), İstanbul 19:00 (mtp=89.9m, S=18%, G=100%), İstanbul 19:30 (mtp=119.9m, S=10%, G=90%), İstanbul 20:00 (mtp=149.9m, S=60%, G=100%), İstanbul 20:30 (mtp=179.9m, S=17%, G=100%), İstanbul 21:00 (mtp=209.9m, S=40%, G=100%), İstanbul 21:30 (mtp=239.9m, S=27%, G=91%)]
+[virtual_bayi] place-late (İstanbul): 8 yeni kupon
+[virtual_bayi] place-live: 0 yeni bahis (C_canli_v10)
